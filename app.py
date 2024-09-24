@@ -1,20 +1,24 @@
 from flask import Flask, request, jsonify
-from command_line_module import gzd_function, mgrsgrid_function  # Import your command line functions
+from vgrid.vcode.vcode import vcode2geojson, vcode2bbox  # Import your command line functions
+
+from flask_cors import CORS
 
 app = Flask(__name__)
+CORS(app)  # Enable CORS for all routes
 
-@app.route('/api/gzd', methods=['GET'])
-def gzd_api():
-    param1 = request.args.get('param1')  # Get query parameter
-    param2 = request.args.get('param2')  # Get query parameter
-    result = gzd_function(param1, param2)  # Call your function
-    return jsonify({'result': result})  # Return JSON response
+@app.route('/api/vcode2geojson', methods=['GET'])
+def vcode2geojson_api():
+    vcode = request.args.get('vcode')  
+    result = vcode2geojson(vcode)  
+    # return jsonify({'vcode2geojson': result})  
+    return result  
 
-@app.route('/api/mgrsgrid', methods=['GET'])
-def mgrsgrid_api():
-    param = request.args.get('param')  # Get query parameter
-    result = mgrsgrid_function(param)  # Call your function
-    return jsonify({'result': result})  # Return JSON response
+@app.route('/api/vcode2bbox', methods=['GET'])
+def vcode2bbox_api():
+    vcode = request.args.get('vcode')  
+    result = vcode2bbox(vcode)  
+    # return jsonify({'vcode2geojson': result})  
+    return result  
 
 if __name__ == '__main__':
     app.run(debug=True)  # Run the Flask app
