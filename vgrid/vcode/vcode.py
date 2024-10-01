@@ -154,7 +154,7 @@ def vcode2zxy(vcode):
         # Raise an error if the format does not match
         raise ValueError("Invalid format. Expected format: 'zXxYyZ'")
 
-def latlon2vcode(lat, lon, zoom):
+def latlon2vcode(lat, lon, zoom =14):
     """
     Converts latitude, longitude, and zoom level to a tile code ('vcode') of the format 'zXxYyZ'.
 
