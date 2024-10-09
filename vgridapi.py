@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from vgrid.vcode.vcode import vcode2geojson, vcode2bbox, latlon2vcode
-
+import vgrid.utils.geocode.olc as olc
 serve = FastAPI()
 
 # Enable CORS for all routes
@@ -51,6 +51,21 @@ async def latlon2vcode_api(latlonzoom: str = Query(...)):
     try:
         result = latlon2vcode(lat, lon, zoom)
         return {"vcode": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@serve.get("/api/latlon2olc")
+async def latlon2olc_api(latlonlen: str = Query(...)):
+    """Convert latitude, longitude, and code_len(10-15) to OLC (Plus Code)."""
+    try:
+        lat, lon, code_len = map(float, latlonlen.split(","))
+        code_len = int(code_len)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonzoom=latitude,longitude,zoom")
+
+    try:
+        result = olc.encode(lat, lon, code_len)
+        return {"olc": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
