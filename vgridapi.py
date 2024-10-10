@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from vgrid.vcode.vcode import vcode2geojson, vcode2bbox, latlon2vcode
-import vgrid.utils.geocode.olc as olc
+from vgrid.vcode.vcode import *
+from vgrid.utils.geocode import mgrs, olc, maidenhead, geohash, georef
 serve = FastAPI()
 
 # Enable CORS for all routes
@@ -40,34 +40,114 @@ async def vcode2bbox_api(vcode: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 @serve.get("/api/latlon2vcode")
-async def latlon2vcode_api(latlonzoom: str = Query(...)):
-    """Convert latitude, longitude, and zoom level to vcode."""
+async def latlon2vcode_api(latlonprec: str = Query(...)):
+    """Convert latitude, longitude, precision/ zoom_level (0-25) to vcode."""
     try:
-        lat, lon, zoom = map(float, latlonzoom.split(","))
-        zoom = int(zoom)
+        lat, lon, prec = map(float, latlonprec.split(","))
+        prec = int(prec)
+        if prec < 0 or prec > 25:
+            raise HTTPException(status_code=400, detail="Vcode precision/ zoom level must be between 0 and 25.")
     except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonzoom=latitude,longitude,zoom")
-
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonprec=latitude,longitude,precision")
     try:
-        result = latlon2vcode(lat, lon, zoom)
+        result = latlon2vcode(lat, lon, prec)
         return {"vcode": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 @serve.get("/api/latlon2olc")
-async def latlon2olc_api(latlonlen: str = Query(...)):
-    """Convert latitude, longitude, and code_len(10-15) to OLC (Plus Code)."""
+async def latlon2olc_api(latlonprec: str = Query(...)):
+    """Convert latitude, longitude, precision/ code_len(10-15) to OLC (Plus Code)."""
     try:
-        lat, lon, code_len = map(float, latlonlen.split(","))
-        code_len = int(code_len)
+        lat, lon, prec = map(float, latlonprec.split(","))
+        prec = int(prec)
+         # Validate precision range (0-5)
+        if prec < 10 or prec > 15:
+            raise HTTPException(status_code=400, detail="OLC precision/ code length must be between 10 and 15.")
     except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonzoom=latitude,longitude,zoom")
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonprec=latitude,longitude,precision")
 
     try:
-        result = olc.encode(lat, lon, code_len)
+        result = olc.encode(lat, lon, prec)
         return {"olc": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+@serve.get("/api/latlon2mgrs")
+async def latlon2mgrs_api(latlonprec: str = Query(...)):
+    """Convert latitude, longitude, precision(0-5) to MGRS code."""
+    try:
+        lat, lon, prec = map(float, latlonprec.split(","))
+        prec = int(prec)
+        # Validate precision range (0-5)
+        if prec < 0 or prec > 5:
+            raise HTTPException(status_code=400, detail="MGRS Precision must be between 0 and 5.")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonprec=latitude,longitude,precision")
+
+    try:
+        result = mgrs.toMgrs(lat, lon, prec)
+        return {"mgrs": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@serve.get("/api/latlon2maidenhead")
+async def latlon2maidenhead_api(latlonprec: str = Query(...)):
+    """Convert latitude, longitude, precision (1-4) to Maidenhead code."""
+    try:
+        lat, lon, prec = map(float, latlonprec.split(","))
+        prec = int(prec)
+
+        # Validate precision range (1-4)
+        if prec < 1 or prec > 4:
+            raise HTTPException(status_code=400, detail="Maidenhead Precision must be between 1 and 4.")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonprec=latitude,longitude,precision")
+
+    try:
+        result = maidenhead.toMaiden(lat, lon, prec)
+        return {"Maidenhead": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@serve.get("/api/latlon2geohash")
+async def latlon2geohash_api(latlonprec: str = Query(...)):
+    """Convert latitude, longitude, precision (1-30) to Geohash code."""
+    try:
+        lat, lon, prec = map(float, latlonprec.split(","))
+        prec = int(prec)
+
+        # Validate precision range (1-4)
+        if prec < 1 or prec > 30:
+            raise HTTPException(status_code=400, detail="Maidenhead Precision must be between 1 and 30.")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonprec=latitude,longitude,precision")
+
+    try:
+        result = geohash.encode(lat, lon, prec)
+        return {"Geohash": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@serve.get("/api/latlon2georef")
+async def latlon2georef_api(latlonprec: str = Query(...)):
+    """Convert latitude, longitude, precision (0-10) to GEOREF code."""
+    try:
+        lat, lon, prec = map(float, latlonprec.split(","))
+        prec = int(prec)
+
+        # Validate precision range (1-4)
+        if prec < 1 or prec > 10:
+            raise HTTPException(status_code=400, detail="GEOREF Precision must be between 1 and 10.")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonprec=latitude,longitude,precision")
+
+    try:
+        result = olc.encode(lat, lon, prec)
+        return {"GEOREF": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 if __name__ == "__main__":
     import uvicorn
