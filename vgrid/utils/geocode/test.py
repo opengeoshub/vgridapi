@@ -18,7 +18,7 @@ vcode_zoom = 25
 latlon2vcode = vcode.latlon2vcode(latitude, longitude, vcode_zoom)
 vcode2latlon = vcode.vcode2latlon(latlon2vcode)
 print(f'Vcode at zoom level = {vcode_zoom}: {latlon2vcode}')
-print(f'Convert {latlon2vcode} back to WGS84 = {vcode2latlon}')
+print(f'Convert {latlon2vcode} to WGS84 = {vcode2latlon}')
 
 
 # MGRS
