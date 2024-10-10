@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from vgrid.vcode.vcode import *
-from vgrid.utils.geocode import mgrs, olc, maidenhead, geohash, georef
+from vgrid.utils.geocode import mgrs, olc, maidenhead, geohash, georef, geocode2geojson
 serve = FastAPI()
 
 # Enable CORS for all routes
@@ -73,6 +73,18 @@ async def latlon2olc_api(latlonprec: str = Query(...)):
         return {"olc": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+@serve.get("/api/olc2geojson")
+async def olc2geojson_api(olc: str):
+    """Convert an OLC to GeoJSON."""
+    if not olc:
+        raise HTTPException(status_code=400, detail="olc_code parameter is required")
+    try:
+        result = geocode2geojson.olc2geojson(olc)
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 @serve.get("/api/latlon2mgrs")
 async def latlon2mgrs_api(latlonprec: str = Query(...)):
