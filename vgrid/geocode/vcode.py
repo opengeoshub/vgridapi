@@ -6,6 +6,8 @@ from shapely.ops import transform
 import pyproj
 from shapely.geometry import box, shape
 import argparse
+from geopy.distance import geodesic
+
 
 # from vgrid.vcode import *
 # vcode2quadkey('z2x3y3')
@@ -34,27 +36,47 @@ def vcode2geojson(vcode):
     y = int(match.group(3))
 
     # Get the bounds of the tile in (west, south, east, north)
-    bounds = mercantile.bounds(x, y, z)
+    bbox = mercantile.bounds(x, y, z)
+    if bbox:
+        min_lat, min_lon = bbox.south, bbox.west  # Southwest corner
+        max_lat, max_lon = bbox.north, bbox.east  # Northeast corner
+        
+        center_lat = (min_lat + max_lat) / 2
+        center_lon = (min_lon + max_lon) / 2
+        
+        precision = z
 
-    # Create the coordinates of the polygon using the bounds
-    polygon_coords = [
-        [bounds.west, bounds.south],  # Bottom-left
-        [bounds.east, bounds.south],  # Bottom-right
-        [bounds.east, bounds.north],  # Top-right
-        [bounds.west, bounds.north],  # Top-left
-        [bounds.west, bounds.south]   # Closing the polygon
-    ]
+        lat_len = geodesic((min_lat, min_lon), (max_lat, min_lon)).meters 
+        lon_len = geodesic((min_lat, min_lon), (min_lat, max_lon)).meters  
+        
+        bbox_width =  f'{round(lon_len,1)} m'
+        bbox_height =  f'{round(lat_len,1)} m'
+        if lon_len >= 10000:
+            bbox_width = f'{round(lon_len/1000,1)} km'
+            bbox_height = f'{round(lat_len/1000,1)} km'
+            
+        # Create the coordinates of the polygon
+        polygon_coords = [
+           [min_lon, min_lat],  # Bottom-left corner
+           [max_lon, min_lat],  # Bottom-right corner
+           [max_lon, max_lat],  # Top-right corner
+           [min_lon, max_lat],  # Top-left corner
+           [min_lon, min_lat]   # Closing the polygon (same as the first point)
+        ]
 
-    # Create a GeoJSON Feature with a Polygon geometry and vcode as a property
-    geojson_feature = geojson.Feature(
+        geojson_feature = geojson.Feature(
         geometry=geojson.Polygon([polygon_coords]),
         properties={
-            "vcode": vcode
-        }
-    )
+            "vcode": vcode,
+            "center_lat": center_lat,
+            "center_lon": center_lon,
+            "bbox_height": bbox_height,
+            "bbox_width": bbox_width,
+            "precision": precision  # Using the code length as precisi
+            }
+        )
 
     return geojson_feature
-
 
 def vcode2bbox(vcode):
     """
