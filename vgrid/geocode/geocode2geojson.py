@@ -176,7 +176,7 @@ def georef2geojson(georef_code):
     origin_lat, origin_lon, min_lat, min_lon, max_lat, max_lon,precision = georef.georefgrid(georef_code)
 
     lat_len = geodesic((min_lat, min_lon), (max_lat, min_lon)).meters 
-    lon_len = geodesic((min_lat, min_lon), (min_lat, max_lon)).meters  
+    lon_len = geodesic((min_lat, min_lon), (min_lat, max_lon)).meters 
     
     bbox_width =  f'{round(lon_len,1)} m'
     bbox_height =  f'{round(lat_len,1)} m'
