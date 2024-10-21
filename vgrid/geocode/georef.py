@@ -9,6 +9,9 @@ https://geographiclib.sourceforge.io/
 
 import math
 import sys
+import logging
+
+log = logging.getLogger(__name__)
 
 digits_ = "0123456789"
 lontile_ = "ABCDEFGHJKLMNPQRSTUVWXYZ"
@@ -139,3 +142,27 @@ def decode(georef, centerp=False):
     lon = (tile_ * lon1) / unit
     prec = prec1
     return(lat, lon, prec)
+
+
+def georefgrid(georef_code):
+    # Decode the GEOREF code to get the center coordinates and precision
+    origin_lat, origin_lon, precision = decode(georef_code, False)
+
+    # Calculate the grid size based on the precision
+    # unit = 1 << (precision + 1)  # Each precision level corresponds to a grid size
+    # tile_size = 1 / unit
+    
+    # unit = 1 << (precision + 1)
+    # tile_size =  1 / unit
+    # print(tile_size)
+    # # Calculate the min and max lat/lon values
+    # min_lat = origin_lat - tile_size / 2
+    # max_lat = origin_lat + tile_size / 2
+    # min_lon = origin_lon - tile_size / 2
+    # max_lon = origin_lon + tile_size / 2
+    min_lat, min_lon, max_lat, max_lon = georef_to_bbox(georef_code)
+
+    print(f"Origins: ({origin_lat}, {origin_lon}), "
+              f"BBox: Min({min_lon}, {min_lat}), Max({max_lon}, {max_lat})")
+
+    return origin_lat, origin_lon, min_lat, min_lon, max_lat, max_lon, precision

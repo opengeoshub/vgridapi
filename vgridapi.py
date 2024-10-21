@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from vgrid.vcode.vcode import *
-from vgrid.utils.geocode import mgrs, olc, maidenhead, geohash, georef, geocode2geojson
+from vgrid.geocode import mgrs, olc, maidenhead, geohash, georef, geocode2geojson
 serve = FastAPI()
 
 # Enable CORS for all routes

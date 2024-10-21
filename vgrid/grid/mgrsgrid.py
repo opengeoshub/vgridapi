@@ -2,7 +2,7 @@ import argparse
 import geopandas as gpd
 from shapely.geometry import Polygon
 from pyproj import CRS, Transformer
-from vgrid.utils.geocode import mgrs
+from vgrid.geocode import mgrs
 from tqdm import tqdm
 
 def calculate_bbox(epsg):

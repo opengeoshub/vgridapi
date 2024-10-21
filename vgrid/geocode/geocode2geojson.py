@@ -1,4 +1,4 @@
-from vgrid.utils.geocode import mgrs, maidenhead, geohash, georef, olc
+from vgrid.geocode import mgrs, maidenhead, geohash, georef, olc
 from geopy.distance import geodesic
 import geojson
 
@@ -124,6 +124,84 @@ def geohash2geojson(geohash_code):
                 "geohsah": geohash_code,  
                 "center_lat": center_lat,
                 "center_lon": center_lon,
+                "bbox_height": bbox_height,
+                "bbox_width": bbox_width,
+                "precision": precision  # Using the code length as precision
+                }
+            )
+
+        return geojson_feature
+
+def mgrs2geojson(mgrs_code):
+    origin_lat, origin_lon, min_lat, min_lon, max_lat, max_lon,precision = mgrs.mgrsgrid(mgrs_code)
+
+    lat_len = geodesic((min_lat, min_lon), (max_lat, min_lon)).meters 
+    lon_len = geodesic((min_lat, min_lon), (min_lat, max_lon)).meters  
+    
+    bbox_width =  f'{round(lon_len,1)} m'
+    bbox_height =  f'{round(lat_len,1)} m'
+    
+    if lon_len >= 10000:
+        bbox_width = f'{round(lon_len/1000,1)} km'
+        bbox_height = f'{round(lat_len/1000,1)} km'
+        
+    if origin_lat:
+        # Define the polygon based on the bounding box
+        polygon_coords = [
+            [min_lon, min_lat],  # Bottom-left corner
+            [max_lon, min_lat],  # Bottom-right corner
+            [max_lon, max_lat],  # Top-right corner
+            [min_lon, max_lat],  # Top-left corner
+            [min_lon, min_lat]   # Closing the polygon (same as the first point)
+        ]
+
+        # Create the GeoJSON structure
+        geojson_feature = geojson.Feature(
+            geometry=geojson.Polygon([polygon_coords]),
+            properties={
+                "mgrs": mgrs_code,  # Include the OLC as a property
+                "origin_lat": origin_lat,
+                "origin_lon": origin_lon,
+                "bbox_height": bbox_height,
+                "bbox_width": bbox_width,
+                "precision": precision  # Using the code length as precision
+                }
+            )
+
+        return geojson_feature
+
+
+
+def georef2geojson(georef_code):
+    origin_lat, origin_lon, min_lat, min_lon, max_lat, max_lon,precision = georef.georefgrid(georef_code)
+
+    lat_len = geodesic((min_lat, min_lon), (max_lat, min_lon)).meters 
+    lon_len = geodesic((min_lat, min_lon), (min_lat, max_lon)).meters  
+    
+    bbox_width =  f'{round(lon_len,1)} m'
+    bbox_height =  f'{round(lat_len,1)} m'
+    
+    if lon_len >= 10000:
+        bbox_width = f'{round(lon_len/1000,1)} km'
+        bbox_height = f'{round(lat_len/1000,1)} km'
+        
+    if origin_lat:
+        # Define the polygon based on the bounding box
+        polygon_coords = [
+            [min_lon, min_lat],  # Bottom-left corner
+            [max_lon, min_lat],  # Bottom-right corner
+            [max_lon, max_lat],  # Top-right corner
+            [min_lon, max_lat],  # Top-left corner
+            [min_lon, min_lat]   # Closing the polygon (same as the first point)
+        ]
+
+        # Create the GeoJSON structure
+        geojson_feature = geojson.Feature(
+            geometry=geojson.Polygon([polygon_coords]),
+            properties={
+                "georef": georef_code,  # Include the OLC as a property
+                "origin_lat": origin_lat,
+                "origin_lon": origin_lon,
                 "bbox_height": bbox_height,
                 "bbox_width": bbox_width,
                 "precision": precision  # Using the code length as precision
