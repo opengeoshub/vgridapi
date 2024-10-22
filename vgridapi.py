@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from vgrid.vcode.vcode import *
+from vgrid.geocode.vcode import *
 from vgrid.geocode import mgrs, olc, maidenhead, geohash, georef, geocode2geojson
 serve = FastAPI()
 
@@ -104,6 +104,19 @@ async def latlon2mgrs_api(latlonprec: str = Query(...)):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+@serve.get("/api/mgrs2geojson")
+async def mgrs2geojson_api(mgrs: str):
+    """Convert a MGRS to GeoJSON."""
+    if not mgrs:
+        raise HTTPException(status_code=400, detail="MGRS code is required")
+
+    try:
+        result = geocode2geojson.mgrs2geojson(mgrs)
+        # return jsonify({'mgrs2geojson': result}) 
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 @serve.get("/api/latlon2maidenhead")
 async def latlon2maidenhead_api(latlonprec: str = Query(...)):
     """Convert latitude, longitude, precision (1-4) to Maidenhead code."""
@@ -120,6 +133,19 @@ async def latlon2maidenhead_api(latlonprec: str = Query(...)):
     try:
         result = maidenhead.toMaiden(lat, lon, prec)
         return {"maidenhead": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@serve.get("/api/maidenhead2geojson")
+async def maidenhead2geojson_api(maidenhead: str):
+    """Convert a MGRS to GeoJSON."""
+    if not maidenhead:
+        raise HTTPException(status_code=400, detail="Maidenhead code is required")
+
+    try:
+        result = geocode2geojson.maidenhead2geojson(maidenhead)
+        # return jsonify({'maidenhead2geojson': result}) 
+        return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -142,6 +168,20 @@ async def latlon2geohash_api(latlonprec: str = Query(...)):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+@serve.get("/api/geohash2geojson")
+async def geohash2geojson_api(geohash: str):
+    """Convert a MGRS to GeoJSON."""
+    if not geohash:
+        raise HTTPException(status_code=400, detail="geohash code is required")
+
+    try:
+        result = geocode2geojson.geohash2geojson(geohash)
+        # return jsonify({'geohash2geojson': result}) 
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @serve.get("/api/latlon2georef")
 async def latlon2georef_api(latlonprec: str = Query(...)):
     """Convert latitude, longitude, precision (0-10) to GEOREF code."""
@@ -160,6 +200,21 @@ async def latlon2georef_api(latlonprec: str = Query(...)):
         return {"georef": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@serve.get("/api/georef2geojson")
+async def georef2geojson_api(georef: str):
+    """Convert a MGRS to GeoJSON."""
+    if not georef:
+        raise HTTPException(status_code=400, detail="georef code is required")
+
+    try:
+        result = geocode2geojson.georef2geojson(georef)
+        # return jsonify({'georef2geojson': result}) 
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 
 if __name__ == "__main__":

@@ -6,8 +6,51 @@ from shapely.ops import transform
 import pyproj
 from shapely.geometry import box, shape
 import argparse
-from geopy.distance import geodesic
+import string
 
+# Define the character set excluding 'z', 'x', and 'y'
+characters = string.digits + string.ascii_uppercase + string.ascii_lowercase.replace('z', '').replace('x', '').replace('y', '')
+base = len(characters)
+
+def vencode(num):
+    if num == 0:
+        return characters[0]
+    
+    encoded = []
+    while num > 0:
+        num, remainder = divmod(num, base)
+        encoded.append(characters[remainder])
+    
+    return ''.join(reversed(encoded))
+
+def vdecode(encoded):
+    num = 0
+    for char in encoded:
+        num = num * base + characters.index(char)
+    return num
+
+def vencode_cli():
+    parser = argparse.ArgumentParser(description='Encode a number using a custom base encoding (excluding z, x, y).')
+    parser.add_argument('number', type=int, help='The number to encode (0-9999999).')
+    args = parser.parse_args()
+    
+    if args.number < 0 or args.number > 9999999:
+        print("Error: The number must be between 0 and 9999999.")
+        return
+    
+    encoded_value = vencode(args.number)
+    print(f"Encoded: {encoded_value}")
+
+def vdecode_cli():
+    parser = argparse.ArgumentParser(description='Decode a custom base encoded string (excluding z, x, y).')
+    parser.add_argument('encoded', type=str, help='The encoded string to decode.')
+    args = parser.parse_args()
+    
+    try:
+        decoded_value = vdecode(args.encoded)
+        print(f"Decoded: {decoded_value}")
+    except ValueError:
+        print("Error: The provided encoded string is invalid.")
 
 # from vgrid.vcode import *
 # vcode2quadkey('z2x3y3')
@@ -36,47 +79,27 @@ def vcode2geojson(vcode):
     y = int(match.group(3))
 
     # Get the bounds of the tile in (west, south, east, north)
-    bbox = mercantile.bounds(x, y, z)
-    if bbox:
-        min_lat, min_lon = bbox.south, bbox.west  # Southwest corner
-        max_lat, max_lon = bbox.north, bbox.east  # Northeast corner
-        
-        center_lat = (min_lat + max_lat) / 2
-        center_lon = (min_lon + max_lon) / 2
-        
-        precision = z
+    bounds = mercantile.bounds(x, y, z)
 
-        lat_len = geodesic((min_lat, min_lon), (max_lat, min_lon)).meters 
-        lon_len = geodesic((min_lat, min_lon), (min_lat, max_lon)).meters  
-        
-        bbox_width =  f'{round(lon_len,1)} m'
-        bbox_height =  f'{round(lat_len,1)} m'
-        if lon_len >= 10000:
-            bbox_width = f'{round(lon_len/1000,1)} km'
-            bbox_height = f'{round(lat_len/1000,1)} km'
-            
-        # Create the coordinates of the polygon
-        polygon_coords = [
-           [min_lon, min_lat],  # Bottom-left corner
-           [max_lon, min_lat],  # Bottom-right corner
-           [max_lon, max_lat],  # Top-right corner
-           [min_lon, max_lat],  # Top-left corner
-           [min_lon, min_lat]   # Closing the polygon (same as the first point)
-        ]
+    # Create the coordinates of the polygon using the bounds
+    polygon_coords = [
+        [bounds.west, bounds.south],  # Bottom-left
+        [bounds.east, bounds.south],  # Bottom-right
+        [bounds.east, bounds.north],  # Top-right
+        [bounds.west, bounds.north],  # Top-left
+        [bounds.west, bounds.south]   # Closing the polygon
+    ]
 
-        geojson_feature = geojson.Feature(
+    # Create a GeoJSON Feature with a Polygon geometry and vcode as a property
+    geojson_feature = geojson.Feature(
         geometry=geojson.Polygon([polygon_coords]),
         properties={
-            "vcode": vcode,
-            "center_lat": center_lat,
-            "center_lon": center_lon,
-            "bbox_height": bbox_height,
-            "bbox_width": bbox_width,
-            "precision": precision  # Using the code length as precisi
-            }
-        )
+            "vcode": vcode
+        }
+    )
 
     return geojson_feature
+
 
 def vcode2bbox(vcode):
     """
@@ -176,7 +199,7 @@ def vcode2zxy(vcode):
         # Raise an error if the format does not match
         raise ValueError("Invalid format. Expected format: 'zXxYyZ'")
 
-def latlon2vcode(lat, lon, zoom =14):
+def latlon2vcode(lat, lon, zoom):
     """
     Converts latitude, longitude, and zoom level to a tile code ('vcode') of the format 'zXxYyZ'.
 
