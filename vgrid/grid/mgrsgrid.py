@@ -5,6 +5,7 @@ from pyproj import CRS, Transformer
 from vgrid.geocode import mgrs
 from tqdm import tqdm
 
+# Need to be reviewed
 def calculate_bbox(epsg):
     """
     Calculate the full bounding box for a UTM zone based on its EPSG code.

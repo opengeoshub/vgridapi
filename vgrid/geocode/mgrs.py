@@ -902,18 +902,17 @@ def _clean_mgrs_str(s):
     log.debug('out: {0}'.format(s))
     return s
 
-
-def get_precision_and_grid_size(mgrs):
+def get_precision_and_grid_size(mgrs_code):
     """Get the precision and grid size of the MGRS code based on its length.
 
     @param mgrs: MGRS coordinate string (no spaces)
     @returns: tuple containing (precision in meters, grid size in meters)
     """
     # Clean the MGRS string (if necessary)
-    mgrs = _clean_mgrs_str(mgrs)
+    mgrs_code = _clean_mgrs_str(mgrs_code)
 
     # Validate the MGRS code length
-    length = len(mgrs)
+    length = len(mgrs_code)
 
     # Initialize precision and grid size variables
     precision = 0
@@ -943,7 +942,7 @@ def get_precision_and_grid_size(mgrs):
 
     return precision, grid_size
 
-def mgrsgrid(mgrs_code):
+def mgrscell(mgrs_code):
     geod = pyproj.Geod(ellps='WGS84')
 
     min_lat, min_lon = toWgs(mgrs_code)

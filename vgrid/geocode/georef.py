@@ -9,9 +9,6 @@ https://geographiclib.sourceforge.io/
 
 import math
 import sys
-import logging
-
-log = logging.getLogger(__name__)
 
 digits_ = "0123456789"
 lontile_ = "ABCDEFGHJKLMNPQRSTUVWXYZ"
@@ -143,56 +140,19 @@ def decode(georef, centerp=False):
     prec = prec1
     return(lat, lon, prec)
 
-
-def georefgrid(georef_code):
+def georefcell(georef_code):
     # Decode the GEOREF code to get the center coordinates and precision
-    origin_lat, origin_lon, precision = decode(georef_code, False)
+    center_lat, center_lon, precision = decode(georef_code, True) #True for center point, not bottom-left
+    grid_size = 1 # degree
+    if precision > 0:
+        grid_size = 1 / (10 ** precision)
 
-    # Calculate the size of the GEOREF cell based on the precision level
-    if precision == 0:
-        grid_size_lat = 15.0  # Precision 0: 15° x 15°
-        grid_size_lon = 15.0
-    elif precision == 1:
-        grid_size_lat = 1.0  # Precision 1: 1° x 1°
-        grid_size_lon = 1.0
-    elif precision == 2:
-        grid_size_lat = 0.1  # Precision 2: 0.1° x 0.1°
-        grid_size_lon = 0.1
-    elif precision == 3:
-        grid_size_lat = 0.01  # Precision 3: 0.01° x 0.01°
-        grid_size_lon = 0.01
-    elif precision == 4:
-        grid_size_lat = 0.001  # Precision 4: 0.001° x 0.001°
-        grid_size_lon = 0.001
-    elif precision == 5:
-        grid_size_lat = 0.0001  # Precision 5: 0.0001° x 0.0001°
-        grid_size_lon = 0.0001
-    elif precision == 6:
-        grid_size_lat = 0.00001  # Precision 6: 0.00001° x 0.00001°
-        grid_size_lon = 0.00001
-    elif precision == 7:
-        grid_size_lat = 0.000001  # Precision 7: 0.000001° x 0.000001°
-        grid_size_lon = 0.000001
-    elif precision == 8:
-        grid_size_lat = 0.0000001  # Precision 8: 0.0000001° x 0.0000001°
-        grid_size_lon = 0.0000001
-    elif precision == 9:
-        grid_size_lat = 0.00000001  # Precision 9: 0.00000001° x 0.00000001°
-        grid_size_lon = 0.00000001
-    elif precision == 10:
-        grid_size_lat = 0.000000001  # Precision 10: 0.000000001° x 0.000000001°
-        grid_size_lon = 0.000000001
-    else:
-        raise GeorefException(f'Unsupported precision level: {precision}')
+    min_lon = float(int(center_lon // grid_size) * grid_size)
+    max_lon = min_lon + grid_size
+    min_lat = float(int(center_lat // grid_size) * grid_size)
+    max_lat = min_lat + grid_size
 
-    # Calculate the bounding box (SW and NE corners)
-    min_lat = origin_lat - (grid_size_lat / 2.0)
-    max_lat = origin_lat + (grid_size_lat / 2.0)
-    min_lon = origin_lon - (grid_size_lon / 2.0)
-    max_lon = origin_lon + (grid_size_lon / 2.0)
+    print(f"Origins: ({center_lat}, {center_lon}), "
+        f"BBox: Min({min_lon}, {min_lat}), Max({max_lon}, {max_lat})")
 
-
-    print(f"Origins: ({origin_lat}, {origin_lon}), "
-              f"BBox: Min({min_lon}, {min_lat}), Max({max_lon}, {max_lat})")
-
-    return origin_lat, origin_lon, min_lat, min_lon, max_lat, max_lon, precision
+    return center_lat, center_lon, min_lat, min_lon, max_lat, max_lon, precision

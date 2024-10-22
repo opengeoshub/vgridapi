@@ -1,6 +1,8 @@
 from vgrid.geocode import mgrs, maidenhead, geohash, georef, olc
 from geopy.distance import geodesic
-import geojson
+import geojson, os
+import geopandas as gpd
+from shapely.geometry import Polygon, Point
 
 def olc2geojson(olc_code):
     # Decode the Open Location Code into a CodeArea object
@@ -132,8 +134,8 @@ def geohash2geojson(geohash_code):
 
         return geojson_feature
 
-def mgrs2geojson(mgrs_code):
-    origin_lat, origin_lon, min_lat, min_lon, max_lat, max_lon,precision = mgrs.mgrsgrid(mgrs_code)
+def mgrs2geojson(mgrs_code,lat,lon):
+    origin_lat, origin_lon, min_lat, min_lon, max_lat, max_lon,precision = mgrs.mgrscell(mgrs_code)
 
     lat_len = geodesic((min_lat, min_lon), (max_lat, min_lon)).meters 
     lon_len = geodesic((min_lat, min_lon), (min_lat, max_lon)).meters  
@@ -155,28 +157,82 @@ def mgrs2geojson(mgrs_code):
             [min_lon, min_lat]   # Closing the polygon (same as the first point)
         ]
 
-        # Create the GeoJSON structure
+        # # Create the GeoJSON structure
+        # geojson_feature = geojson.Feature(
+        #     geometry=geojson.Polygon([polygon_coords]),
+        #     properties={
+        #         "mgrs": mgrs_code,  # Include the OLC as a property
+        #         "origin_lat": origin_lat,
+        #         "origin_lon": origin_lon,
+        #         "bbox_height": bbox_height,
+        #         "bbox_width": bbox_width,
+        #         "precision": precision  # Using the code length as precision
+        #         }
+        #     )
+
+        # return geojson_feature
+        # Convert to a Shapely polygon
+        # Convert to a Shapely polygon
+        mgrs_polygon = Polygon(polygon_coords)
+
+        # Create the original GeoJSON feature
         geojson_feature = geojson.Feature(
             geometry=geojson.Polygon([polygon_coords]),
             properties={
-                "mgrs": mgrs_code,  # Include the OLC as a property
+                "mgrs": mgrs_code,
                 "origin_lat": origin_lat,
                 "origin_lon": origin_lon,
                 "bbox_height": bbox_height,
                 "bbox_width": bbox_width,
-                "precision": precision  # Using the code length as precision
-                }
-            )
+                "precision": precision
+            }
+        )
 
+        # Load the GZD GeoJSON file from the same folder
+        gzd_geojson_path = os.path.join(os.path.dirname(__file__), 'gzd.geojson')
+        with open(gzd_geojson_path) as f:
+            gzd_geojson = geojson.load(f)
+
+        # Convert the GZD GeoJSON to a GeoDataFrame
+        gzd_gdf = gpd.GeoDataFrame.from_features(gzd_geojson['features'], crs="EPSG:4326")
+
+        # Convert the MGRS polygon to a GeoSeries for intersection
+        mgrs_gdf = gpd.GeoDataFrame(geometry=[mgrs_polygon], crs="EPSG:4326")
+
+        # Perform the intersection
+        intersection_gdf = gpd.overlay(mgrs_gdf, gzd_gdf, how='intersection')
+
+        # Check if the intersection result is empty
+        if not intersection_gdf.empty:
+            # Convert lat/lon to a Shapely point
+            point = Point(lon, lat)
+
+            # Check if the point is inside any of the intersection polygons
+            for intersection_polygon in intersection_gdf.geometry:
+                if intersection_polygon.contains(point):
+                    # Return the intersection as GeoJSON if the point is inside
+                    intersection_geojson = geojson.Feature(
+                        geometry=geojson.Polygon([list(intersection_polygon.exterior.coords)]),
+                        properties={
+                            "mgrs": mgrs_code,
+                            "origin_lat": origin_lat,
+                            "origin_lon": origin_lon,
+                            "bbox_height": bbox_height,
+                            "bbox_width": bbox_width,
+                            "precision": precision
+                        }
+                    )
+                    return intersection_geojson
+
+        # If no intersection or point not contained, return the original MGRS GeoJSON
         return geojson_feature
 
 
-
 def georef2geojson(georef_code):
-    origin_lat, origin_lon, min_lat, min_lon, max_lat, max_lon,precision = georef.georefgrid(georef_code)
+    center_lat, center_lon, min_lat, min_lon, max_lat, max_lon,precision = georef.georefcell(georef_code)
 
     lat_len = geodesic((min_lat, min_lon), (max_lat, min_lon)).meters 
-    lon_len = geodesic((min_lat, min_lon), (min_lat, max_lon)).meters 
+    lon_len = geodesic((min_lat, min_lon), (min_lat, max_lon)).meters
     
     bbox_width =  f'{round(lon_len,1)} m'
     bbox_height =  f'{round(lat_len,1)} m'
@@ -185,7 +241,7 @@ def georef2geojson(georef_code):
         bbox_width = f'{round(lon_len/1000,1)} km'
         bbox_height = f'{round(lat_len/1000,1)} km'
         
-    if origin_lat:
+    if center_lat:
         # Define the polygon based on the bounding box
         polygon_coords = [
             [min_lon, min_lat],  # Bottom-left corner
@@ -200,8 +256,8 @@ def georef2geojson(georef_code):
             geometry=geojson.Polygon([polygon_coords]),
             properties={
                 "georef": georef_code,  # Include the OLC as a property
-                "origin_lat": origin_lat,
-                "origin_lon": origin_lon,
+                "center_lat": center_lat,
+                "center_lon": center_lon,
                 "bbox_height": bbox_height,
                 "bbox_width": bbox_width,
                 "precision": precision  # Using the code length as precision
