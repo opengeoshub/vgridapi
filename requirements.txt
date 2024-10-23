@@ -5,3 +5,4 @@ pyproj
 fastapi
 pillow
 uvicorn
+h3~=4.1.1
