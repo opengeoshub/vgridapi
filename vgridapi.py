@@ -1,7 +1,12 @@
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from vgrid.geocode import gars, geohash, georef, h3, maidenhead, mgrs, olc, s2
+from vgrid.geocode.gars import GARSGrid
+from vgrid.geocode.s2 import LatLng, CellId
+from vgrid.geocode.geocode2geojson import *
 from vgrid.geocode.vcode import *
-from vgrid.geocode import mgrs, olc, maidenhead, geohash, georef, geocode2geojson
+
+
 serve = FastAPI()
 
 # Enable CORS for all routes
@@ -76,11 +81,11 @@ async def latlon2olc_api(latlonprec: str = Query(...)):
 
 @serve.get("/api/olc2geojson")
 async def olc2geojson_api(olc: str):
-    """Convert an OLC to GeoJSON."""
+    """Convert OLC/ Google Plus Codes to GeoJSON."""
     if not olc:
         raise HTTPException(status_code=400, detail="olc_code parameter is required")
     try:
-        result = geocode2geojson.olc2geojson(olc)
+        result = olc2geojson(olc)
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -106,12 +111,12 @@ async def latlon2mgrs_api(latlonprec: str = Query(...)):
 
 @serve.get("/api/mgrs2geojson")
 async def mgrs2geojson_api(mgrs: str):
-    """Convert a MGRS to GeoJSON."""
+    """Convert MGRS code to GeoJSON."""
     if not mgrs:
         raise HTTPException(status_code=400, detail="MGRS code is required")
 
     try:
-        result = geocode2geojson.mgrs2geojson(mgrs)
+        result = mgrs2geojson(mgrs)
         # return jsonify({'mgrs2geojson': result}) 
         return result
     except Exception as e:
@@ -138,12 +143,12 @@ async def latlon2maidenhead_api(latlonprec: str = Query(...)):
 
 @serve.get("/api/maidenhead2geojson")
 async def maidenhead2geojson_api(maidenhead: str):
-    """Convert a MGRS to GeoJSON."""
+    """Convert Maidenhead code to GeoJSON."""
     if not maidenhead:
         raise HTTPException(status_code=400, detail="Maidenhead code is required")
 
     try:
-        result = geocode2geojson.maidenhead2geojson(maidenhead)
+        result = maidenhead2geojson(maidenhead)
         # return jsonify({'maidenhead2geojson': result}) 
         return result
     except Exception as e:
@@ -170,12 +175,12 @@ async def latlon2geohash_api(latlonprec: str = Query(...)):
 
 @serve.get("/api/geohash2geojson")
 async def geohash2geojson_api(geohash: str):
-    """Convert a MGRS to GeoJSON."""
+    """Convert Geohash code to GeoJSON."""
     if not geohash:
         raise HTTPException(status_code=400, detail="geohash code is required")
 
     try:
-        result = geocode2geojson.geohash2geojson(geohash)
+        result = geohash2geojson(geohash)
         # return jsonify({'geohash2geojson': result}) 
         return result
     except Exception as e:
@@ -190,8 +195,8 @@ async def latlon2georef_api(latlonprec: str = Query(...)):
         prec = int(prec)
 
         # Validate precision range (0-10)
-        if prec < 1 or prec > 10:
-            raise HTTPException(status_code=400, detail="GEOREF precision must be between 1 and 10.")
+        if prec < 0 or prec > 10:
+            raise HTTPException(status_code=400, detail="GEOREF precision must be between 0 and 10.")
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonprec=latitude,longitude,precision")
 
@@ -204,12 +209,12 @@ async def latlon2georef_api(latlonprec: str = Query(...)):
 
 @serve.get("/api/georef2geojson")
 async def georef2geojson_api(georef: str):
-    """Convert a MGRS to GeoJSON."""
+    """Convert GEOREF code to GeoJSON."""
     if not georef:
         raise HTTPException(status_code=400, detail="georef code is required")
 
     try:
-        result = geocode2geojson.georef2geojson(georef)
+        result = georef2geojson(georef)
         # return jsonify({'georef2geojson': result}) 
         return result
     except Exception as e:
@@ -217,38 +222,102 @@ async def georef2geojson_api(georef: str):
 
 
 @serve.get("/api/latlon2gars")
-async def latlon2georef_api(latlonprec: str = Query(...)):
-    """Convert latitude, longitude, precision (0-10) to GEOREF code."""
+async def latlon2gars_api(latlonprec: str = Query(...)):
+    """Convert latitude, longitude, precision ([1, 5, 15, 30] minutes) to GARS code."""
     try:
         lat, lon, prec = map(float, latlonprec.split(","))
         prec = int(prec)
-
-        # Validate precision range (0-10)
-        if prec < 1 or prec > 10:
-            raise HTTPException(status_code=400, detail="GEOREF precision must be between 1 and 10.")
+        # Validate precision range in [1,5,15,30] minutes
+        if prec not in [1,5,15,30]:
+            raise HTTPException(status_code=400, detail="GARS precision must be in [1, 5, 15, 30] minutes.")
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonprec=latitude,longitude,precision")
 
     try:
-        result = georef.encode(lat, lon, prec)
-        return {"georef": result}
+        result = GARSGrid.from_latlon(lat, lon, prec)
+        return {"gars": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@serve.get("/api/georef2geojson")
-async def georef2geojson_api(georef: str):
-    """Convert a MGRS to GeoJSON."""
-    if not georef:
-        raise HTTPException(status_code=400, detail="georef code is required")
+@serve.get("/api/gars2geojson")
+async def gars2geojson_api(gars: str):
+    """Convert GARS code to GeoJSON."""
+    if not gars:
+        raise HTTPException(status_code=400, detail="GARS code is required")
 
     try:
-        result = geocode2geojson.georef2geojson(georef)
+        result = gars2geojson(gars)
         # return jsonify({'georef2geojson': result}) 
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+
+@serve.get("/api/latlon2h3")
+async def latlon2gars_api(latlonprec: str = Query(...)):
+    """Convert latitude, longitude, precision (0-15) to H3 code."""
+    try:
+        lat, lon, prec = map(float, latlonprec.split(","))
+        prec = int(prec)
+
+        # Validate precision range (0-15)
+        if prec < 0 or prec > 15:
+            raise HTTPException(status_code=400, detail="H3 precision must be between 0 and 15")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonprec=latitude,longitude,precision")
+
+    try:
+        result = h3.latlng_to_cell(lat, lon, prec)
+        return {"h3": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@serve.get("/api/h32geojson")
+async def h32geojson_api(h3: str):
+    """Convert H3 code to GeoJSON."""
+    if not h3:
+        raise HTTPException(status_code=400, detail="H3 code is required")
+    try:
+        result = h32geojson(h3)
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@serve.get("/api/latlon2s2")
+async def latlon2s2_api(latlonprec: str = Query(...)):
+    """Convert latitude, longitude, precision (0-30) to S2 code."""
+    try:
+        lat, lon, prec = map(float, latlonprec.split(","))
+        prec = int(prec)
+
+        # Validate precision range (0-30)
+        if prec < 0 or prec > 30:
+            raise HTTPException(status_code=400, detail="S2 precision must be between 0 and 30")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonprec=latitude,longitude,precision")
+
+    try:
+        lat_lng = LatLng.from_degrees(lat, lon)
+        cell_id = CellId.from_lat_lng(lat_lng)
+        cell_id = cell_id.parent(prec)
+        result= CellId.to_token(cell_id)
+        return {"s2": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@serve.get("/api/s22geojson")
+async def s22geojson_api(s2: str):
+    """Convert S2 code to GeoJSON."""
+    if not s2:
+        raise HTTPException(status_code=400, detail="H3 code is required")
+
+    try:
+        result = s22geojson(s2)
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 if __name__ == "__main__":
     import uvicorn
