@@ -216,6 +216,39 @@ async def georef2geojson_api(georef: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@serve.get("/api/latlon2gars")
+async def latlon2georef_api(latlonprec: str = Query(...)):
+    """Convert latitude, longitude, precision (0-10) to GEOREF code."""
+    try:
+        lat, lon, prec = map(float, latlonprec.split(","))
+        prec = int(prec)
+
+        # Validate precision range (0-10)
+        if prec < 1 or prec > 10:
+            raise HTTPException(status_code=400, detail="GEOREF precision must be between 1 and 10.")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonprec=latitude,longitude,precision")
+
+    try:
+        result = georef.encode(lat, lon, prec)
+        return {"georef": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@serve.get("/api/georef2geojson")
+async def georef2geojson_api(georef: str):
+    """Convert a MGRS to GeoJSON."""
+    if not georef:
+        raise HTTPException(status_code=400, detail="georef code is required")
+
+    try:
+        result = geocode2geojson.georef2geojson(georef)
+        # return jsonify({'georef2geojson': result}) 
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 if __name__ == "__main__":
     import uvicorn
