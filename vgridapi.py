@@ -235,7 +235,8 @@ async def latlon2gars_api(latlonprec: str = Query(...)):
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonprec=latitude,longitude,precision")
 
     try:
-        result = GARSGrid.from_latlon(lat, lon, prec)
+        gars_grid = GARSGrid.from_latlon(lat, lon, prec)
+        result = gars_grid.gars_id
         return {"gars": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
