@@ -207,7 +207,7 @@ def geohash2geojson(geohash_code):
         geojson_feature = geojson.Feature(
             geometry=geojson.Polygon([polygon_coords]),
             properties={
-                "geohsah": geohash_code,  
+                "geohash": geohash_code,  
                 "center_lat": center_lat,
                 "center_lon": center_lon,
                 "bbox_height": bbox_height,
