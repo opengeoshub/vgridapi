@@ -1,12 +1,29 @@
 import vgrid.utils.mercantile as mercantile
 import re
-import geojson
+import math, json
 from shapely.geometry import Polygon
 from shapely.ops import transform
 import pyproj
 from shapely.geometry import box
 import argparse
 import string
+
+def haversine(lat1, lon1, lat2, lon2):
+    # Radius of the Earth in meters
+    R = 6371000  
+
+    # Convert latitude and longitude from degrees to radians
+    phi1 = math.radians(lat1)
+    phi2 = math.radians(lat2)
+    delta_phi = math.radians(lat2 - lat1)
+    delta_lambda = math.radians(lon2 - lon1)
+
+    # Haversine formula
+    a = math.sin(delta_phi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(delta_lambda / 2) ** 2
+    c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+    return R * c  # Distance in meters
+
 
 # Define the character set excluding 'z', 'x', and 'y'
 characters = string.digits + string.ascii_uppercase + string.ascii_lowercase.replace('z', '').replace('x', '').replace('y', '')
@@ -79,27 +96,60 @@ def vcode2geojson(vcode):
     y = int(match.group(3))
 
     # Get the bounds of the tile in (west, south, east, north)
-    bounds = mercantile.bounds(x, y, z)
+    bounds = mercantile.bounds(x, y, z)    
 
-    # Create the coordinates of the polygon using the bounds
-    polygon_coords = [
-        [bounds.west, bounds.south],  # Bottom-left
-        [bounds.east, bounds.south],  # Bottom-right
-        [bounds.east, bounds.north],  # Top-right
-        [bounds.west, bounds.north],  # Top-left
-        [bounds.west, bounds.south]   # Closing the polygon
-    ]
+    if bounds:
+        # Create the bounding box coordinates for the polygon
+        min_lat, min_lon = bounds.south, bounds.west
+        max_lat, max_lon = bounds.north, bounds.east
 
-    # Create a GeoJSON Feature with a Polygon geometry and vcode as a property
-    geojson_feature = geojson.Feature(
-        geometry=geojson.Polygon([polygon_coords]),
-        properties={
-            "vcode": vcode
+        # tile = mercantile.Tile(x, y, z)
+        # quadkey = mercantile.quadkey(tile)
+
+        center_lat = (min_lat + max_lat) / 2
+        center_lon = (min_lon + max_lon) / 2
+               
+        lat_len = haversine(min_lat, min_lon, max_lat, min_lon)
+        lon_len = haversine(min_lat, min_lon, min_lat, max_lon)
+
+        bbox_width =  f'{round(lon_len,1)} m'
+        bbox_height =  f'{round(lat_len,1)} m'
+        if lon_len >= 10000:
+            bbox_width = f'{round(lon_len/1000,1)} km'
+            bbox_height = f'{round(lat_len/1000,1)} km'
+
+        # Define the polygon based on the bounding box
+        polygon_coords = [
+            [min_lon, min_lat],  # Bottom-left corner
+            [max_lon, min_lat],  # Bottom-right corner
+            [max_lon, max_lat],  # Top-right corner
+            [min_lon, max_lat],  # Top-left corner
+            [min_lon, min_lat]   # Closing the polygon (same as the first point)
+        ]
+        
+        feature = {
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [polygon_coords]
+            },
+            "properties": {
+                "vcode": vcode,  # Include the OLC as a property
+                # "quadkey": quadkey,
+                "center_lat": center_lat,
+                "center_lon": center_lon,
+                "bbox_height": bbox_height,
+                "bbox_width": bbox_width,
+                "precision": z  # Using the code length as precision
+            }
         }
-    )
 
-    feature_collection = geojson.FeatureCollection([geojson_feature])
-    return feature_collection
+        feature_collection = {
+            "type": "FeatureCollection",
+            "features": [feature]
+        }
+        
+        return json.dumps(feature_collection)
 
 
 def vcode2bbox(vcode):
@@ -526,8 +576,8 @@ def children2geojson(vcode):
         
         # Save the GeoJSON feature to a file
         with open(filename, 'w') as file:
-            geojson.dump(feature_collection, file, indent=2)
-        print(f"Saved {child_vcode} to {filename}")
+            json.dump(feature_collection, file, indent=2)
+        # print(f"Saved {child_vcode} to {filename}")
 
 def vcode_parent(vcode):
     """
@@ -658,8 +708,8 @@ def neighbors2geojson(vcode):
         
         # Save the GeoJSON feature to a file
         with open(filename, 'w') as file:
-            geojson.dump(feature_collection, file, indent=2)
-        print(f"Saved {neighbor_vcode} to {filename}")
+            json.dump(feature_collection, file, indent=2)
+        # print(f"Saved {neighbor_vcode} to {filename}")
 
 
 def bbox_vcodes(bbox, zoom):

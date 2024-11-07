@@ -1,6 +1,4 @@
-geojson
 shapely
-geopy
 pyproj
 fastapi
 pillow
