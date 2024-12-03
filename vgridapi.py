@@ -46,36 +46,36 @@ async def vcode2bbox_api(vcode: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 @serve.get("/api/latlon2vcode")
-async def latlon2vcode_api(latlonprec: str = Query(...)):
-    """Convert latitude, longitude, precision/ zoom_level (0-25) to vcode."""
+async def latlon2vcode_api(latlonres: str = Query(...)):
+    """Convert latitude, longitude, resolution/ zoom_level (0-25) to vcode."""
     try:
-        lat, lon, prec = map(float, latlonprec.split(","))
-        prec = int(prec)
-        # Validate precision range (0-25)
-        if prec < 0 or prec > 25:
-            raise HTTPException(status_code=400, detail="Vcode precision/ zoom level must be between 0 and 25.")
+        lat, lon, res = map(float, latlonres.split(","))
+        res = int(res)
+        # Validate resolution range (0-25)
+        if res < 0 or res > 25:
+            raise HTTPException(status_code=400, detail="Vcode resolution/ zoom level must be between 0 and 25.")
     except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonprec=latitude,longitude,precision")
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
     try:
-        result = latlon2vcode(lat, lon, prec)
+        result = latlon2vcode(lat, lon, res)
         return {"vcode": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 @serve.get("/api/latlon2olc")
-async def latlon2olc_api(latlonprec: str = Query(...)):
-    """Convert latitude, longitude, precision/ code_len(10-15) to OLC (Plus Code)."""
+async def latlon2olc_api(latlonres: str = Query(...)):
+    """Convert latitude, longitude, resolution/ code_len(10-15) to OLC (Plus Code)."""
     try:
-        lat, lon, prec = map(float, latlonprec.split(","))
-        prec = int(prec)
-         # Validate precision range (10-15)
-        if prec < 10 or prec > 15:
-            raise HTTPException(status_code=400, detail="OLC precision/ code length must be between 10 and 15.")
+        lat, lon, res = map(float, latlonres.split(","))
+        res = int(res)
+         # Validate resolution range (10-15)
+        if res < 10 or res > 15:
+            raise HTTPException(status_code=400, detail="OLC resolution/ code length must be between 10 and 15.")
     except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonprec=latitude,longitude,precision")
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
     try:
-        result = olc.encode(lat, lon, prec)
+        result = olc.encode(lat, lon, res)
         return {"olc": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -93,19 +93,19 @@ async def olc2geojson_api(olc: str):
 
 
 @serve.get("/api/latlon2mgrs")
-async def latlon2mgrs_api(latlonprec: str = Query(...)):
-    """Convert latitude, longitude, precision(0-5) to MGRS code."""
+async def latlon2mgrs_api(latlonres: str = Query(...)):
+    """Convert latitude, longitude, resolution(0-5) to MGRS code."""
     try:
-        lat, lon, prec = map(float, latlonprec.split(","))
-        prec = int(prec)
-        # Validate precision range (0-5)
-        if prec < 0 or prec > 5:
-            raise HTTPException(status_code=400, detail="MGRS precision must be between 0 and 5.")
+        lat, lon, res = map(float, latlonres.split(","))
+        res = int(res)
+        # Validate resolution range (0-5)
+        if res < 0 or res > 5:
+            raise HTTPException(status_code=400, detail="MGRS resolution must be between 0 and 5.")
     except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonprec=latitude,longitude,precision")
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
     try:
-        result = mgrs.toMgrs(lat, lon, prec)
+        result = mgrs.toMgrs(lat, lon, res)
         return {"mgrs": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -124,20 +124,20 @@ async def mgrs2geojson_api(mgrs: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 @serve.get("/api/latlon2maidenhead")
-async def latlon2maidenhead_api(latlonprec: str = Query(...)):
-    """Convert latitude, longitude, precision (1-4) to Maidenhead code."""
+async def latlon2maidenhead_api(latlonres: str = Query(...)):
+    """Convert latitude, longitude, resolution (1-4) to Maidenhead code."""
     try:
-        lat, lon, prec = map(float, latlonprec.split(","))
-        prec = int(prec)
+        lat, lon, res = map(float, latlonres.split(","))
+        res = int(res)
 
-        # Validate precision range (1-4)
-        if prec < 1 or prec > 4:
-            raise HTTPException(status_code=400, detail="Maidenhead precision must be between 1 and 4.")
+        # Validate resolution range (1-4)
+        if res < 1 or res > 4:
+            raise HTTPException(status_code=400, detail="Maidenhead resolution must be between 1 and 4.")
     except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonprec=latitude,longitude,precision")
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
     try:
-        result = maidenhead.toMaiden(lat, lon, prec)
+        result = maidenhead.toMaiden(lat, lon, res)
         return {"maidenhead": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -156,20 +156,20 @@ async def maidenhead2geojson_api(maidenhead: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 @serve.get("/api/latlon2geohash")
-async def latlon2geohash_api(latlonprec: str = Query(...)):
-    """Convert latitude, longitude, precision (1-30) to Geohash code."""
+async def latlon2geohash_api(latlonres: str = Query(...)):
+    """Convert latitude, longitude, resolution (1-30) to Geohash code."""
     try:
-        lat, lon, prec = map(float, latlonprec.split(","))
-        prec = int(prec)
+        lat, lon, res = map(float, latlonres.split(","))
+        res = int(res)
 
-        # Validate precision range (1-30)
-        if prec < 1 or prec > 30:
-            raise HTTPException(status_code=400, detail="Geohash precision must be between 1 and 30.")
+        # Validate resolution range (1-30)
+        if res < 1 or res > 30:
+            raise HTTPException(status_code=400, detail="Geohash resolution must be between 1 and 30.")
     except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonprec=latitude,longitude,precision")
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
     try:
-        result = geohash.encode(lat, lon, prec)
+        result = geohash.encode(lat, lon, res)
         return {"geohash": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -189,20 +189,20 @@ async def geohash2geojson_api(geohash: str):
 
 
 @serve.get("/api/latlon2georef")
-async def latlon2georef_api(latlonprec: str = Query(...)):
-    """Convert latitude, longitude, precision (0-10) to GEOREF code."""
+async def latlon2georef_api(latlonres: str = Query(...)):
+    """Convert latitude, longitude, resolution (0-10) to GEOREF code."""
     try:
-        lat, lon, prec = map(float, latlonprec.split(","))
-        prec = int(prec)
+        lat, lon, res = map(float, latlonres.split(","))
+        res = int(res)
 
-        # Validate precision range (0-10)
-        if prec < 0 or prec > 10:
-            raise HTTPException(status_code=400, detail="GEOREF precision must be between 0 and 10.")
+        # Validate resolution range (0-10)
+        if res < 0 or res > 10:
+            raise HTTPException(status_code=400, detail="GEOREF resolution must be between 0 and 10.")
     except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonprec=latitude,longitude,precision")
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
     try:
-        result = georef.encode(lat, lon, prec)
+        result = georef.encode(lat, lon, res)
         return {"georef": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -223,19 +223,19 @@ async def georef2geojson_api(georef: str):
 
 
 @serve.get("/api/latlon2gars")
-async def latlon2gars_api(latlonprec: str = Query(...)):
-    """Convert latitude, longitude, precision ([1, 5, 15, 30] minutes) to GARS code."""
+async def latlon2gars_api(latlonres: str = Query(...)):
+    """Convert latitude, longitude, resolution ([1, 5, 15, 30] minutes) to GARS code."""
     try:
-        lat, lon, prec = map(float, latlonprec.split(","))
-        prec = int(prec)
-        # Validate precision range in [1,5,15,30] minutes
-        if prec not in [1,5,15,30]:
-            raise HTTPException(status_code=400, detail="GARS precision must be in [1, 5, 15, 30] minutes.")
+        lat, lon, res = map(float, latlonres.split(","))
+        res = int(res)
+        # Validate resolution range in [1,5,15,30] minutes
+        if res not in [1,5,15,30]:
+            raise HTTPException(status_code=400, detail="GARS resolution must be in [1, 5, 15, 30] minutes.")
     except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonprec=latitude,longitude,precision")
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
     try:
-        gars_grid = GARSGrid.from_latlon(lat, lon, prec)
+        gars_grid = GARSGrid.from_latlon(lat, lon, res)
         result = gars_grid.gars_id
         return {"gars": result}
     except Exception as e:
@@ -257,20 +257,20 @@ async def gars2geojson_api(gars: str):
 
 
 @serve.get("/api/latlon2h3")
-async def latlon2gars_api(latlonprec: str = Query(...)):
-    """Convert latitude, longitude, precision (0-15) to H3 code."""
+async def latlon2gars_api(latlonres: str = Query(...)):
+    """Convert latitude, longitude, resolution (0-15) to H3 code."""
     try:
-        lat, lon, prec = map(float, latlonprec.split(","))
-        prec = int(prec)
+        lat, lon, res = map(float, latlonres.split(","))
+        res = int(res)
 
-        # Validate precision range (0-15)
-        if prec < 0 or prec > 15:
-            raise HTTPException(status_code=400, detail="H3 precision must be between 0 and 15")
+        # Validate resolution range (0-15)
+        if res < 0 or res > 15:
+            raise HTTPException(status_code=400, detail="H3 resolution must be between 0 and 15")
     except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonprec=latitude,longitude,precision")
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
     try:
-        result = h3.latlng_to_cell(lat, lon, prec)
+        result = h3.latlng_to_cell(lat, lon, res)
         return {"h3": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -288,22 +288,22 @@ async def h32geojson_api(h3: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 @serve.get("/api/latlon2s2")
-async def latlon2s2_api(latlonprec: str = Query(...)):
-    """Convert latitude, longitude, precision (0-30) to S2 code."""
+async def latlon2s2_api(latlonres: str = Query(...)):
+    """Convert latitude, longitude, resolution (0-30) to S2 code."""
     try:
-        lat, lon, prec = map(float, latlonprec.split(","))
-        prec = int(prec)
+        lat, lon, res = map(float, latlonres.split(","))
+        res = int(res)
 
-        # Validate precision range (0-30)
-        if prec < 0 or prec > 30:
-            raise HTTPException(status_code=400, detail="S2 precision must be between 0 and 30")
+        # Validate resolution range (0-30)
+        if res < 0 or res > 30:
+            raise HTTPException(status_code=400, detail="S2 resolution must be between 0 and 30")
     except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonprec=latitude,longitude,precision")
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
     try:
         lat_lng = LatLng.from_degrees(lat, lon)
         cell_id = CellId.from_lat_lng(lat_lng)
-        cell_id = cell_id.parent(prec)
+        cell_id = cell_id.parent(res)
         result= CellId.to_token(cell_id)
         return {"s2": result}
     except Exception as e:
