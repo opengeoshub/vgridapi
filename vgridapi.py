@@ -6,6 +6,9 @@ from vgrid.geocode.s2 import LatLng, CellId
 from vgrid.geocode.geocode2geojson import *
 from vgrid.geocode.vcode import *
 import h3
+from vgrid.utils.rhealpixdggs.dggs import RHEALPixDGGS
+from vgrid.utils.rhealpixdggs.ellipsoids import WGS84_ELLIPSOID
+import logging
 
 
 serve = FastAPI()
@@ -320,6 +323,30 @@ async def s22geojson_api(s2: str):
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+@serve.get("/api/latlon2rhealpix")
+async def latlon2rhealpix_api(latlonres: str = Query(...)):
+    """Convert latitude, longitude, resolution [0-15] to rhealpix code."""
+    try:
+        lat, lon, res = map(float, latlonres.split(","))
+        res = int(res)
+
+        # Validate resolution range (0-30)
+        if res < 0 or res > 15:
+            raise HTTPException(status_code=400, detail="Rhealpix resolution must be between 0 and 15")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
+
+    try:
+        E = WGS84_ELLIPSOID
+        rdggs = RHEALPixDGGS(ellipsoid=E, north_square=1, south_square=3, N_side=3)
+        point = (lon, lat)
+        rhealpix_cell = rdggs.cell_from_point(res, point, plane=False)
+        return {"rhealpix": rhealpix_cell}
+    except Exception as e:
+        logging.error(f"Error in latlon2rhealpix: {str(e)}")
+        # raise HTTPException(status_code=500, detail=str(e))
+
 
 if __name__ == "__main__":
     import uvicorn
