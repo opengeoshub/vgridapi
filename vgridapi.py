@@ -6,8 +6,8 @@ from vgrid.geocode.s2 import LatLng, CellId
 from vgrid.geocode.geocode2geojson import *
 from vgrid.geocode.tilecode import *
 import h3
-from vgrid.utils.rhealpixdggs.dggs import RHEALPixDGGS
-from vgrid.utils.rhealpixdggs.ellipsoids import WGS84_ELLIPSOID
+from rhealpixdggs.dggs import RHEALPixDGGS
+from rhealpixdggs.ellipsoids import WGS84_ELLIPSOID
 import logging
 
 
@@ -23,26 +23,26 @@ serve.add_middleware(
 )
 
 @serve.get("/api/tilecode2geojson")
-async def tilecode2geojson_api(tile_code: str):
+async def tilecode2geojson_api(tilecode: str):
     """Convert a Tilecode to GeoJSON."""
-    if not tile_code:
+    if not tilecode:
         raise HTTPException(status_code=400, detail="Tilecode parameter is required")
 
     try:
-        result = tilecode2geojson(tile_code)
+        result = tilecode2geojson(tilecode)
         # return jsonify({'vcode2geojson': result}) 
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 @serve.get("/api/tilecode2bbox")
-async def tilecode2bbox_api(tile_code: str):
+async def tilecode2bbox_api(tilecode: str):
     """Convert a tilecode to its bounding box."""
-    if not tile_code:
+    if not tilecode:
         raise HTTPException(status_code=400, detail="Tilecode parameter is required")
 
     try:
-        result = tilecode2bbox(tile_code)
+        result = tilecode2bbox(tilecode)
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
