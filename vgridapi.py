@@ -4,7 +4,7 @@ from vgrid.geocode import  geohash, georef, maidenhead, mgrs, olc
 from vgrid.geocode.gars import GARSGrid
 from vgrid.geocode.s2 import LatLng, CellId
 from vgrid.geocode.geocode2geojson import *
-from vgrid.geocode.vcode import *
+from vgrid.geocode.tilecode import *
 import h3
 from vgrid.utils.rhealpixdggs.dggs import RHEALPixDGGS
 from vgrid.utils.rhealpixdggs.ellipsoids import WGS84_ELLIPSOID
@@ -22,46 +22,45 @@ serve.add_middleware(
     allow_headers=["*"],
 )
 
-@serve.get("/api/vcode2geojson")
-async def vcode2geojson_api(vcode: str):
-    """Convert a vcode to GeoJSON."""
-    if not vcode:
-        raise HTTPException(status_code=400, detail="vcode parameter is required")
+@serve.get("/api/tilecode2geojson")
+async def tilecode2geojson_api(tile_code: str):
+    """Convert a Tilecode to GeoJSON."""
+    if not tile_code:
+        raise HTTPException(status_code=400, detail="Tilecode parameter is required")
 
     try:
-        result = vcode2geojson(vcode)
+        result = tilecode2geojson(tile_code)
         # return jsonify({'vcode2geojson': result}) 
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@serve.get("/api/vcode2bbox")
-async def vcode2bbox_api(vcode: str):
-    """Convert a vcode to its bounding box."""
-    if not vcode:
-        raise HTTPException(status_code=400, detail="vcode parameter is required")
+@serve.get("/api/tilecode2bbox")
+async def tilecode2bbox_api(tile_code: str):
+    """Convert a tilecode to its bounding box."""
+    if not tile_code:
+        raise HTTPException(status_code=400, detail="Tilecode parameter is required")
 
     try:
-        result = vcode2bbox(vcode)
-        # return jsonify({'vcode2geojson': result})  
+        result = tilecode2bbox(tile_code)
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@serve.get("/api/latlon2vcode")
-async def latlon2vcode_api(latlonres: str = Query(...)):
-    """Convert latitude, longitude, resolution/ zoom_level (0-25) to vcode."""
+@serve.get("/api/latlon2tilecode")
+async def latlon2tilecode_api(latlonres: str = Query(...)):
+    """Convert latitude, longitude, resolution/ zoom_level (0-25) to Tilecode."""
     try:
         lat, lon, res = map(float, latlonres.split(","))
         res = int(res)
         # Validate resolution range (0-25)
         if res < 0 or res > 25:
-            raise HTTPException(status_code=400, detail="Vcode resolution/ zoom level must be between 0 and 25.")
+            raise HTTPException(status_code=400, detail="Tilecode resolution/ zoom level must be between 0 and 25.")
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
     try:
-        result = latlon2vcode(lat, lon, res)
-        return {"vcode": result}
+        result = latlon2tilecode(lat, lon, res)
+        return {"tilecode": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -342,7 +341,7 @@ async def latlon2rhealpix_api(latlonres: str = Query(...)):
         rdggs = RHEALPixDGGS(ellipsoid=E, north_square=1, south_square=3, N_side=3)
         point = (lon, lat)
         rhealpix_cell = rdggs.cell_from_point(res, point, plane=False)
-        return {"rhealpix": rhealpix_cell}
+        return {"rhealpix":str(rhealpix_cell)}
     except Exception as e:
         logging.error(f"Error in latlon2rhealpix: {str(e)}")
         # raise HTTPException(status_code=500, detail=str(e))
