@@ -22,244 +22,8 @@ serve.add_middleware(
     allow_headers=["*"],
 )
 
-@serve.get("/api/tilecode2geojson")
-async def tilecode2geojson_api(tilecode: str):
-    """Convert a Tilecode to GeoJSON."""
-    if not tilecode:
-        raise HTTPException(status_code=400, detail="Tilecode parameter is required")
-
-    try:
-        result = tilecode2geojson(tilecode)
-        # return jsonify({'vcode2geojson': result}) 
-        return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@serve.get("/api/tilecode2bbox")
-async def tilecode2bbox_api(tilecode: str):
-    """Convert a tilecode to its bounding box."""
-    if not tilecode:
-        raise HTTPException(status_code=400, detail="Tilecode parameter is required")
-
-    try:
-        result = tilecode2bbox(tilecode)
-        return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@serve.get("/api/latlon2tilecode")
-async def latlon2tilecode_api(latlonres: str = Query(...)):
-    """Convert latitude, longitude, resolution/ zoom_level (0-25) to Tilecode."""
-    try:
-        lat, lon, res = map(float, latlonres.split(","))
-        res = int(res)
-        # Validate resolution range (0-25)
-        if res < 0 or res > 25:
-            raise HTTPException(status_code=400, detail="Tilecode resolution/ zoom level must be between 0 and 25.")
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
-    try:
-        result = latlon2tilecode(lat, lon, res)
-        return {"tilecode": result}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@serve.get("/api/latlon2olc")
-async def latlon2olc_api(latlonres: str = Query(...)):
-    """Convert latitude, longitude, resolution/ code_len(10-15) to OLC (Plus Code)."""
-    try:
-        lat, lon, res = map(float, latlonres.split(","))
-        res = int(res)
-         # Validate resolution range (10-15)
-        if res < 10 or res > 15:
-            raise HTTPException(status_code=400, detail="OLC resolution/ code length must be between 10 and 15.")
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
-
-    try:
-        result = olc.encode(lat, lon, res)
-        return {"olc": result}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@serve.get("/api/olc2geojson")
-async def olc2geojson_api(olc: str):
-    """Convert OLC/ Google Plus Codes to GeoJSON."""
-    if not olc:
-        raise HTTPException(status_code=400, detail="olc_code parameter is required")
-    try:
-        result = olc2geojson(olc)
-        return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@serve.get("/api/latlon2mgrs")
-async def latlon2mgrs_api(latlonres: str = Query(...)):
-    """Convert latitude, longitude, resolution(0-5) to MGRS code."""
-    try:
-        lat, lon, res = map(float, latlonres.split(","))
-        res = int(res)
-        # Validate resolution range (0-5)
-        if res < 0 or res > 5:
-            raise HTTPException(status_code=400, detail="MGRS resolution must be between 0 and 5.")
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
-
-    try:
-        result = mgrs.toMgrs(lat, lon, res)
-        return {"mgrs": result}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@serve.get("/api/mgrs2geojson")
-async def mgrs2geojson_api(mgrs: str):
-    """Convert MGRS code to GeoJSON."""
-    if not mgrs:
-        raise HTTPException(status_code=400, detail="MGRS code is required")
-
-    try:
-        result = mgrs2geojson(mgrs)
-        # return jsonify({'mgrs2geojson': result}) 
-        return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@serve.get("/api/latlon2maidenhead")
-async def latlon2maidenhead_api(latlonres: str = Query(...)):
-    """Convert latitude, longitude, resolution (1-4) to Maidenhead code."""
-    try:
-        lat, lon, res = map(float, latlonres.split(","))
-        res = int(res)
-
-        # Validate resolution range (1-4)
-        if res < 1 or res > 4:
-            raise HTTPException(status_code=400, detail="Maidenhead resolution must be between 1 and 4.")
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
-
-    try:
-        result = maidenhead.toMaiden(lat, lon, res)
-        return {"maidenhead": result}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@serve.get("/api/maidenhead2geojson")
-async def maidenhead2geojson_api(maidenhead: str):
-    """Convert Maidenhead code to GeoJSON."""
-    if not maidenhead:
-        raise HTTPException(status_code=400, detail="Maidenhead code is required")
-
-    try:
-        result = maidenhead2geojson(maidenhead)
-        # return jsonify({'maidenhead2geojson': result}) 
-        return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@serve.get("/api/latlon2geohash")
-async def latlon2geohash_api(latlonres: str = Query(...)):
-    """Convert latitude, longitude, resolution (1-30) to Geohash code."""
-    try:
-        lat, lon, res = map(float, latlonres.split(","))
-        res = int(res)
-
-        # Validate resolution range (1-30)
-        if res < 1 or res > 30:
-            raise HTTPException(status_code=400, detail="Geohash resolution must be between 1 and 30.")
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
-
-    try:
-        result = geohash.encode(lat, lon, res)
-        return {"geohash": result}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@serve.get("/api/geohash2geojson")
-async def geohash2geojson_api(geohash: str):
-    """Convert Geohash code to GeoJSON."""
-    if not geohash:
-        raise HTTPException(status_code=400, detail="geohash code is required")
-
-    try:
-        result = geohash2geojson(geohash)
-        # return jsonify({'geohash2geojson': result}) 
-        return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@serve.get("/api/latlon2georef")
-async def latlon2georef_api(latlonres: str = Query(...)):
-    """Convert latitude, longitude, resolution (0-10) to GEOREF code."""
-    try:
-        lat, lon, res = map(float, latlonres.split(","))
-        res = int(res)
-
-        # Validate resolution range (0-10)
-        if res < 0 or res > 10:
-            raise HTTPException(status_code=400, detail="GEOREF resolution must be between 0 and 10.")
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
-
-    try:
-        result = georef.encode(lat, lon, res)
-        return {"georef": result}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@serve.get("/api/georef2geojson")
-async def georef2geojson_api(georef: str):
-    """Convert GEOREF code to GeoJSON."""
-    if not georef:
-        raise HTTPException(status_code=400, detail="georef code is required")
-
-    try:
-        result = georef2geojson(georef)
-        # return jsonify({'georef2geojson': result}) 
-        return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@serve.get("/api/latlon2gars")
-async def latlon2gars_api(latlonres: str = Query(...)):
-    """Convert latitude, longitude, resolution ([1, 5, 15, 30] minutes) to GARS code."""
-    try:
-        lat, lon, res = map(float, latlonres.split(","))
-        res = int(res)
-        # Validate resolution range in [1,5,15,30] minutes
-        if res not in [1,5,15,30]:
-            raise HTTPException(status_code=400, detail="GARS resolution must be in [1, 5, 15, 30] minutes.")
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
-
-    try:
-        gars_grid = GARSGrid.from_latlon(lat, lon, res)
-        result = gars_grid.gars_id
-        return {"gars": result}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@serve.get("/api/gars2geojson")
-async def gars2geojson_api(gars: str):
-    """Convert GARS code to GeoJSON."""
-    if not gars:
-        raise HTTPException(status_code=400, detail="GARS code is required")
-
-    try:
-        result = gars2geojson(gars)
-        # return jsonify({'georef2geojson': result}) 
-        return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
 @serve.get("/api/latlon2h3")
-async def latlon2gars_api(latlonres: str = Query(...)):
+async def latlon2h3_api(latlonres: str = Query(...)):
     """Convert latitude, longitude, resolution (0-15) to H3 code."""
     try:
         lat, lon, res = map(float, latlonres.split(","))
@@ -345,6 +109,229 @@ async def latlon2rhealpix_api(latlonres: str = Query(...)):
     except Exception as e:
         logging.error(f"Error in latlon2rhealpix: {str(e)}")
         # raise HTTPException(status_code=500, detail=str(e))
+
+@serve.get("/api/latlon2olc")
+async def latlon2olc_api(latlonres: str = Query(...)):
+    """Convert latitude, longitude, resolution/ code_len(10-15) to OLC (Plus Code)."""
+    try:
+        lat, lon, res = map(float, latlonres.split(","))
+        res = int(res)
+         # Validate resolution range (10-15)
+        if res < 10 or res > 15:
+            raise HTTPException(status_code=400, detail="OLC resolution/ code length must be between 10 and 15.")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
+
+    try:
+        result = olc.encode(lat, lon, res)
+        return {"olc": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@serve.get("/api/olc2geojson")
+async def olc2geojson_api(olc: str):
+    """Convert OLC/ Google Plus Codes to GeoJSON."""
+    if not olc:
+        raise HTTPException(status_code=400, detail="olc_code parameter is required")
+    try:
+        result = olc2geojson(olc)
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@serve.get("/api/latlon2geohash")
+async def latlon2geohash_api(latlonres: str = Query(...)):
+    """Convert latitude, longitude, resolution (1-30) to Geohash code."""
+    try:
+        lat, lon, res = map(float, latlonres.split(","))
+        res = int(res)
+
+        # Validate resolution range (1-30)
+        if res < 1 or res > 30:
+            raise HTTPException(status_code=400, detail="Geohash resolution must be between 1 and 30.")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
+
+    try:
+        result = geohash.encode(lat, lon, res)
+        return {"geohash": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@serve.get("/api/geohash2geojson")
+async def geohash2geojson_api(geohash: str):
+    """Convert Geohash code to GeoJSON."""
+    if not geohash:
+        raise HTTPException(status_code=400, detail="geohash code is required")
+
+    try:
+        result = geohash2geojson(geohash)
+        # return jsonify({'geohash2geojson': result}) 
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@serve.get("/api/latlon2georef")
+async def latlon2georef_api(latlonres: str = Query(...)):
+    """Convert latitude, longitude, resolution (0-10) to GEOREF code."""
+    try:
+        lat, lon, res = map(float, latlonres.split(","))
+        res = int(res)
+
+        # Validate resolution range (0-10)
+        if res < 0 or res > 10:
+            raise HTTPException(status_code=400, detail="GEOREF resolution must be between 0 and 10.")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
+
+    try:
+        result = georef.encode(lat, lon, res)
+        return {"georef": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@serve.get("/api/georef2geojson")
+async def georef2geojson_api(georef: str):
+    """Convert GEOREF code to GeoJSON."""
+    if not georef:
+        raise HTTPException(status_code=400, detail="georef code is required")
+
+    try:
+        result = georef2geojson(georef)
+        # return jsonify({'georef2geojson': result}) 
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@serve.get("/api/tilecode2geojson")
+async def tilecode2geojson_api(tilecode: str):
+    """Convert a Tilecode to GeoJSON."""
+    if not tilecode:
+        raise HTTPException(status_code=400, detail="Tilecode parameter is required")
+
+    try:
+        result = tilecode2geojson(tilecode)
+        # return jsonify({'vcode2geojson': result}) 
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@serve.get("/api/latlon2mgrs")
+async def latlon2mgrs_api(latlonres: str = Query(...)):
+    """Convert latitude, longitude, resolution(0-5) to MGRS code."""
+    try:
+        lat, lon, res = map(float, latlonres.split(","))
+        res = int(res)
+        # Validate resolution range (0-5)
+        if res < 0 or res > 5:
+            raise HTTPException(status_code=400, detail="MGRS resolution must be between 0 and 5.")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
+
+    try:
+        result = mgrs.toMgrs(lat, lon, res)
+        return {"mgrs": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@serve.get("/api/mgrs2geojson")
+async def mgrs2geojson_api(mgrs: str):
+    """Convert MGRS code to GeoJSON."""
+    if not mgrs:
+        raise HTTPException(status_code=400, detail="MGRS code is required")
+
+    try:
+        result = mgrs2geojson(mgrs)
+        # return jsonify({'mgrs2geojson': result}) 
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@serve.get("/api/latlon2tilecode")
+async def latlon2tilecode_api(latlonres: str = Query(...)):
+    """Convert latitude, longitude, resolution/ zoom_level (0-25) to Tilecode."""
+    try:
+        lat, lon, res = map(float, latlonres.split(","))
+        res = int(res)
+        # Validate resolution range (0-25)
+        if res < 0 or res > 25:
+            raise HTTPException(status_code=400, detail="Tilecode resolution/ zoom level must be between 0 and 25.")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
+    try:
+        result = latlon2tilecode(lat, lon, res)
+        return {"tilecode": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@serve.get("/api/latlon2maidenhead")
+async def latlon2maidenhead_api(latlonres: str = Query(...)):
+    """Convert latitude, longitude, resolution (1-4) to Maidenhead code."""
+    try:
+        lat, lon, res = map(float, latlonres.split(","))
+        res = int(res)
+
+        # Validate resolution range (1-4)
+        if res < 1 or res > 4:
+            raise HTTPException(status_code=400, detail="Maidenhead resolution must be between 1 and 4.")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
+
+    try:
+        result = maidenhead.toMaiden(lat, lon, res)
+        return {"maidenhead": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@serve.get("/api/maidenhead2geojson")
+async def maidenhead2geojson_api(maidenhead: str):
+    """Convert Maidenhead code to GeoJSON."""
+    if not maidenhead:
+        raise HTTPException(status_code=400, detail="Maidenhead code is required")
+
+    try:
+        result = maidenhead2geojson(maidenhead)
+        # return jsonify({'maidenhead2geojson': result}) 
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@serve.get("/api/latlon2gars")
+async def latlon2gars_api(latlonres: str = Query(...)):
+    """Convert latitude, longitude, resolution ([1, 5, 15, 30] minutes) to GARS code."""
+    try:
+        lat, lon, res = map(float, latlonres.split(","))
+        res = int(res)
+        # Validate resolution range in [1,5,15,30] minutes
+        if res not in [1,5,15,30]:
+            raise HTTPException(status_code=400, detail="GARS resolution must be in [1, 5, 15, 30] minutes.")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
+
+    try:
+        gars_grid = GARSGrid.from_latlon(lat, lon, res)
+        result = gars_grid.gars_id
+        return {"gars": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@serve.get("/api/gars2geojson")
+async def gars2geojson_api(gars: str):
+    """Convert GARS code to GeoJSON."""
+    if not gars:
+        raise HTTPException(status_code=400, detail="GARS code is required")
+
+    try:
+        result = gars2geojson(gars)
+        # return jsonify({'georef2geojson': result}) 
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 if __name__ == "__main__":
