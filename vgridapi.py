@@ -110,6 +110,19 @@ async def latlon2rhealpix_api(latlonres: str = Query(...)):
         logging.error(f"Error in latlon2rhealpix: {str(e)}")
         # raise HTTPException(status_code=500, detail=str(e))
 
+@serve.get("/api/rhealpix2geojson")
+async def rhealpix2geojson_api(rhealpix: str):
+    """Convert Rhealpix code to GeoJSON."""
+    if not rhealpix:
+        raise HTTPException(status_code=400, detail="Rhealpix code is required")
+
+    try:
+        result = rhealpix2geojson(rhealpix)
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @serve.get("/api/latlon2olc")
 async def latlon2olc_api(latlonres: str = Query(...)):
     """Convert latitude, longitude, resolution/ code_len(10-15) to OLC (Plus Code)."""
