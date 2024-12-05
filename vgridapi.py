@@ -1,13 +1,22 @@
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from vgrid.geocode import  geohash, georef, maidenhead, mgrs, olc
-from vgrid.geocode.gars import GARSGrid
+from vgrid.utils.gars.garsgrid import GARSGrid
 from vgrid.geocode.s2 import LatLng, CellId
 from vgrid.geocode.geocode2geojson import *
+from vgrid.geocode.geocode2geojson import eaggrisea4t2geojson
 from vgrid.geocode.tilecode import *
 import h3
 from rhealpixdggs.dggs import RHEALPixDGGS
 from rhealpixdggs.ellipsoids import WGS84_ELLIPSOID
+
+from vgrid.utils.eaggr.eaggr import Eaggr
+from vgrid.utils.eaggr.enums.model import Model
+from vgrid.utils.eaggr.enums.shape_string_format import ShapeStringFormat
+from vgrid.utils.eaggr.shapes.lat_long_point import LatLongPoint
+from vgrid.utils.eaggr.shapes.dggs_cell import DggsCell
+
+
 import logging
 
 
@@ -93,8 +102,7 @@ async def latlon2rhealpix_api(latlonres: str = Query(...)):
     try:
         lat, lon, res = map(float, latlonres.split(","))
         res = int(res)
-
-        # Validate resolution range (0-30)
+        # Validate resolution range [0-15]
         if res < 0 or res > 15:
             raise HTTPException(status_code=400, detail="Rhealpix resolution must be between 0 and 15")
     except ValueError:
@@ -107,8 +115,8 @@ async def latlon2rhealpix_api(latlonres: str = Query(...)):
         rhealpix_cell = rdggs.cell_from_point(res, point, plane=False)
         return {"rhealpix":str(rhealpix_cell)}
     except Exception as e:
-        logging.error(f"Error in latlon2rhealpix: {str(e)}")
-        # raise HTTPException(status_code=500, detail=str(e))
+        # logging.error(f"Error in latlon2rhealpix: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 @serve.get("/api/rhealpix2geojson")
 async def rhealpix2geojson_api(rhealpix: str):
@@ -118,6 +126,44 @@ async def rhealpix2geojson_api(rhealpix: str):
 
     try:
         result = rhealpix2geojson(rhealpix)
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@serve.get("/api/latlon2eaggrisea4t")
+async def latlon2eaggrisea4t_api(latlonres: str = Query(...)):
+    """Convert latitude, longitude, resolution [0-38] to EaggrISEA4T code."""
+    try:
+        lat, lon, res = map(float, latlonres.split(","))
+        res = int(res)
+        # Validate resolution range [0-38]
+        if res < 0 or res > 38:
+            raise HTTPException(status_code=400, detail="EaggrISEA4T resolution must be between 0 and 38")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
+
+    try:
+        eaggr_dggs = Eaggr(Model.ISEA4T)
+        max_accuracy = 10**(-10) # maximum cell_id length with 40 characters
+        lat_long_point = LatLongPoint(lat, lon, max_accuracy)
+        eaggr_cell_max_accuracy = eaggr_dggs.convert_point_to_dggs_cell(lat_long_point)
+        cell_id_len = res+2
+        eaggr_cell = DggsCell(eaggr_cell_max_accuracy._cell_id[:cell_id_len])
+        return {"eaggrisea4t":eaggr_cell._cell_id}
+    
+    except Exception as e:
+        # logging.error(f"Error in latlon2eaggrisea4t: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@serve.get("/api/eaggrisea4t2geojson")
+async def eaggrisea4t2geojson_api(eaggrisea4t: str):
+    """Convert Rhealpix code to GeoJSON."""
+    if not eaggrisea4t:
+        raise HTTPException(status_code=400, detail="EaggrISEA4T code is required")
+
+    try:
+        result = eaggrisea4t2geojson(eaggrisea4t)
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
