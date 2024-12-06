@@ -115,8 +115,8 @@ async def latlon2rhealpix_api(latlonres: str = Query(...)):
         rhealpix_cell = rdggs.cell_from_point(res, point, plane=False)
         return {"rhealpix":str(rhealpix_cell)}
     except Exception as e:
-        # logging.error(f"Error in latlon2rhealpix: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logging.error(f"Error in latlon2rhealpix: {str(e)}")
+        raise HTTPException(status_code=500, detail="Error in latlon2rhealpix")
 
 @serve.get("/api/rhealpix2geojson")
 async def rhealpix2geojson_api(rhealpix: str):
@@ -128,7 +128,7 @@ async def rhealpix2geojson_api(rhealpix: str):
         result = rhealpix2geojson(rhealpix)
         return result
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Error in rhealpix2geojson")
 
 
 @serve.get("/api/latlon2eaggrisea4t")
@@ -154,7 +154,7 @@ async def latlon2eaggrisea4t_api(latlonres: str = Query(...)):
     
     except Exception as e:
         # logging.error(f"Error in latlon2eaggrisea4t: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Error in latlon2eaggrisea4t")
 
 @serve.get("/api/eaggrisea4t2geojson")
 async def eaggrisea4t2geojson_api(eaggrisea4t: str):
@@ -166,7 +166,7 @@ async def eaggrisea4t2geojson_api(eaggrisea4t: str):
         result = eaggrisea4t2geojson(eaggrisea4t)
         return result
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Error in eaggrisea4t2geojson")
 
 
 @serve.get("/api/latlon2olc")
