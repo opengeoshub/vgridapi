@@ -1,18 +1,15 @@
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from vgrid.geocode import  geohash, georef, maidenhead, mgrs, olc
-from vgrid.utils.gars.garsgrid import GARSGrid
-from vgrid.geocode.s2 import LatLng, CellId
-from vgrid.geocode.geocode2geojson import *
-from vgrid.geocode.geocode2geojson import eaggrisea4t2geojson
-from vgrid.geocode.tilecode import *
+from vgrid.utils import  geohash, georef, maidenhead, mgrs, olc, s2, gars
+from vgrid.conversion.cell2geojson import *
+from vgrid.conversion.latlon2cell import *
+
 import h3
 from rhealpixdggs.dggs import RHEALPixDGGS
 from rhealpixdggs.ellipsoids import WGS84_ELLIPSOID
 
 from vgrid.utils.eaggr.eaggr import Eaggr
 from vgrid.utils.eaggr.enums.model import Model
-from vgrid.utils.eaggr.enums.shape_string_format import ShapeStringFormat
 from vgrid.utils.eaggr.shapes.lat_long_point import LatLongPoint
 from vgrid.utils.eaggr.shapes.dggs_cell import DggsCell
 
@@ -76,10 +73,10 @@ async def latlon2s2_api(latlonres: str = Query(...)):
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
     try:
-        lat_lng = LatLng.from_degrees(lat, lon)
-        cell_id = CellId.from_lat_lng(lat_lng)
+        lat_lng = s2.LatLng.from_degrees(lat, lon)
+        cell_id = s2.CellId.from_lat_lng(lat_lng)
         cell_id = cell_id.parent(res)
-        result= CellId.to_token(cell_id)
+        result= s2.CellId.to_token(cell_id)
         return {"s2": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -372,7 +369,7 @@ async def latlon2gars_api(latlonres: str = Query(...)):
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
     try:
-        gars_grid = GARSGrid.from_latlon(lat, lon, res)
+        gars_grid = gars.garsgrid.GARSGrid.from_latlon(lat, lon, res)
         result = gars_grid.gars_id
         return {"gars": result}
     except Exception as e:
