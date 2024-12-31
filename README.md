@@ -12,6 +12,7 @@
     ``` bash 
     > uvicorn vgridapi:serve --host 0.0.0.0 --port 5000 --reload
     ```
-    Test: http://localhost:5000/api/vcode2geojson?vcode=z0x0y0
+    Test: http://localhost:5000/api/vcode2geojson?tilecode=z0x0y0
           http://localhost:5000/api/latlon2mgrs?latlonres=16.972741020001223,54.8437500000006,4
           http://localhost:5000/api/latlon2rhealpix?latlonres=16.972741020001223,54.8437500000006,13
+          http://localhost:5000/api/isea3h2geojson?isea3h=0825245992,-35376

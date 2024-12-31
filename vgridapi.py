@@ -5,8 +5,8 @@ from vgrid.conversion.cell2geojson import *
 from vgrid.conversion.latlon2cell import *
 
 import h3
-from rhealpixdggs.dggs import RHEALPixDGGS
-from rhealpixdggs.ellipsoids import WGS84_ELLIPSOID
+from vgrid.utils.rhealpixdggs.dggs import RHEALPixDGGS
+from vgrid.utils.rhealpixdggs.ellipsoids import WGS84_ELLIPSOID
 
 from vgrid.utils.eaggr.eaggr import Eaggr
 from vgrid.utils.eaggr.enums.model import Model
@@ -128,15 +128,15 @@ async def rhealpix2geojson_api(rhealpix: str):
         raise HTTPException(status_code=500, detail="Error in rhealpix2geojson")
 
 
-@serve.get("/api/latlon2eaggrisea4t")
-async def latlon2eaggrisea4t_api(latlonres: str = Query(...)):
-    """Convert latitude, longitude, resolution [0-38] to EaggrISEA4T code."""
+@serve.get("/api/latlon2isea4t")
+async def latlon2isea4t_api(latlonres: str = Query(...)):
+    """Convert latitude, longitude, resolution [0-38] to OpenEAGGR ISEA4T code."""
     try:
         lat, lon, res = map(float, latlonres.split(","))
         res = int(res)
         # Validate resolution range [0-38]
         if res < 0 or res > 38:
-            raise HTTPException(status_code=400, detail="EaggrISEA4T resolution must be between 0 and 38")
+            raise HTTPException(status_code=400, detail="OpenEAGGR ISEA4T resolution must be between 0 and 38")
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
@@ -147,23 +147,56 @@ async def latlon2eaggrisea4t_api(latlonres: str = Query(...)):
         eaggr_cell_max_accuracy = eaggr_dggs.convert_point_to_dggs_cell(lat_long_point)
         cell_id_len = res+2
         eaggr_cell = DggsCell(eaggr_cell_max_accuracy._cell_id[:cell_id_len])
-        return {"eaggrisea4t":eaggr_cell._cell_id}
+        return {"isea4t":eaggr_cell._cell_id}
     
     except Exception as e:
-        # logging.error(f"Error in latlon2eaggrisea4t: {str(e)}")
-        raise HTTPException(status_code=500, detail="Error in latlon2eaggrisea4t")
+        # logging.error(f"Error in latlon2isea4t: {str(e)}")
+        raise HTTPException(status_code=500, detail="Error in latlon2isea4t")
 
-@serve.get("/api/eaggrisea4t2geojson")
-async def eaggrisea4t2geojson_api(eaggrisea4t: str):
-    """Convert Rhealpix code to GeoJSON."""
-    if not eaggrisea4t:
-        raise HTTPException(status_code=400, detail="EaggrISEA4T code is required")
+@serve.get("/api/isea4t2geojson")
+async def isea4t2geojson_api(isea4t: str):
+    """Convert OpenEAGGR ISEA4T code to GeoJSON."""
+    if not isea4t:
+        raise HTTPException(status_code=400, detail="OpenEAGGR ISEA4T code is required")
 
     try:
-        result = eaggrisea4t2geojson(eaggrisea4t)
+        result = isea4t2geojson(isea4t)
         return result
     except Exception as e:
-        raise HTTPException(status_code=500, detail="Error in eaggrisea4t2geojson")
+        raise HTTPException(status_code=500, detail="Error in isea4t2geojson")
+
+
+@serve.get("/api/latlon2isea3h")
+async def latlon2isea3h_api(latlonres: str = Query(...)):
+    """Convert latitude, longitude, resolution [0-18] to OpenEAGGR ISEA3H code."""
+    try:
+        lat, lon, res = map(float, latlonres.split(","))
+        res = int(res)
+        # Validate resolution range [0-38]
+        if res < 0 or res > 18:
+            raise HTTPException(status_code=400, detail="OpenEAGGR ISEA3H resolution must be between 0 and 18")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
+
+    try:
+        isea3h = latlon2isea3h(lat, lon, res)
+        return {"isea3h":isea3h}
+    
+    except Exception as e:
+        # logging.error(f"Error in latlon2isea4t: {str(e)}")
+        raise HTTPException(status_code=500, detail="Error in latlon2isea3h")
+
+@serve.get("/api/isea3h2geojson")
+async def isea3h2geojson_api(isea3h: str):
+    """Convert OpenEAGGR ISEA3H code to GeoJSON."""
+    if not isea3h:
+        raise HTTPException(status_code=400, detail="OpenEAGGR ISEA3H code is required")
+
+    try:
+        result = isea3h2geojson(isea3h)
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="Error in isea3h2geojson")
 
 
 @serve.get("/api/latlon2olc")
@@ -269,7 +302,7 @@ async def tilecode2geojson_api(tilecode: str):
 
     try:
         result = tilecode2geojson(tilecode)
-        # return jsonify({'vcode2geojson': result}) 
+        # return jsonify({'tilecode2geojson': result}) 
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
