@@ -47,7 +47,6 @@ async def latlon2h3_api(latlonres: str = Query(...)):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
 @serve.get("/api/h32geojson")
 async def h32geojson_api(h3: str):
     """Convert H3 code to GeoJSON."""
@@ -130,13 +129,13 @@ async def rhealpix2geojson_api(rhealpix: str):
 
 @serve.get("/api/latlon2isea4t")
 async def latlon2isea4t_api(latlonres: str = Query(...)):
-    """Convert latitude, longitude, resolution [0-38] to OpenEAGGR ISEA4T code."""
+    """Convert latitude, longitude, resolution [0-39] to OpenEAGGR ISEA4T code."""
     try:
         lat, lon, res = map(float, latlonres.split(","))
         res = int(res)
-        # Validate resolution range [0-38]
-        if res < 0 or res > 38:
-            raise HTTPException(status_code=400, detail="OpenEAGGR ISEA4T resolution must be between 0 and 38")
+        # Validate resolution range [0-39]
+        if res < 0 or res > 39:
+            raise HTTPException(status_code=400, detail="OpenEAGGR ISEA4T resolution must be between 0 and 39")
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
@@ -168,13 +167,13 @@ async def isea4t2geojson_api(isea4t: str):
 
 @serve.get("/api/latlon2isea3h")
 async def latlon2isea3h_api(latlonres: str = Query(...)):
-    """Convert latitude, longitude, resolution [0-18] to OpenEAGGR ISEA3H code."""
+    """Convert latitude, longitude, resolution [0-40] to OpenEAGGR ISEA3H code."""
     try:
         lat, lon, res = map(float, latlonres.split(","))
         res = int(res)
-        # Validate resolution range [0-38]
-        if res < 0 or res > 18:
-            raise HTTPException(status_code=400, detail="OpenEAGGR ISEA3H resolution must be between 0 and 18")
+        # Validate resolution range [0-40]
+        if res < 0 or res > 40:
+            raise HTTPException(status_code=400, detail="OpenEAGGR ISEA3H resolution must be between 0 and 40")
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
@@ -199,15 +198,49 @@ async def isea3h2geojson_api(isea3h: str):
         raise HTTPException(status_code=500, detail="Error in isea3h2geojson")
 
 
-@serve.get("/api/latlon2olc")
-async def latlon2olc_api(latlonres: str = Query(...)):
-    """Convert latitude, longitude, resolution/ code_len(10-15) to OLC (Plus Code)."""
+@serve.get("/api/latlon2ease")
+async def latlon2ease_api(latlonres: str = Query(...)):
+    """Convert latitude, longitude, resolution [0-6] to EASE-DGGS code."""
     try:
         lat, lon, res = map(float, latlonres.split(","))
         res = int(res)
-         # Validate resolution range (10-15)
-        if res < 10 or res > 15:
-            raise HTTPException(status_code=400, detail="OLC resolution/ code length must be between 10 and 15.")
+        # Validate resolution range [0-6]
+        if res < 0 or res > 6:
+            raise HTTPException(status_code=400, detail="OpenEAGGR ISEA3H resolution must be between 0 and 6")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
+
+    try:
+        easedggs = latlon2ease(lat, lon, res)
+        return {"easedggs":easedggs}
+    
+    except Exception as e:
+        # logging.error(f"Error in latlon2isea4t: {str(e)}")
+        raise HTTPException(status_code=500, detail="Error in latlon2easedggs")
+
+
+@serve.get("/api/ease2geojson")
+async def ease2geojson_api(ease: str):
+    """Convert OpenEAGGR ISEA3H code to GeoJSON."""
+    if not ease:
+        raise HTTPException(status_code=400, detail="EASE-DGGS code is required")
+
+    try:
+        result = ease2geojson(ease)
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="Error in ease2geojson")
+
+
+@serve.get("/api/latlon2olc")
+async def latlon2olc_api(latlonres: str = Query(...)):
+    """Convert latitude, longitude, resolution in [2,4,6,8,10,11,12,13,14,15] to OLC (Plus Code)."""
+    try:
+        lat, lon, res = map(float, latlonres.split(","))
+        res = int(res)
+         # Validate resolution in [2,4,6,8,10,11,12,13,14,15]
+        if res not in [2,4,6,8,10,11,12,13,14,15]:
+            raise HTTPException(status_code=400, detail="OLC resolution/ code length must be in [2,4,6,8,10,11,12,13,14,15].")
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
