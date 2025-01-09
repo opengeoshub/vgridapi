@@ -211,12 +211,12 @@ async def latlon2ease_api(latlonres: str = Query(...)):
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
     try:
-        easedggs = latlon2ease(lat, lon, res)
-        return {"easedggs":easedggs}
+        ease = latlon2ease(lat, lon, res)
+        return {"ease":ease}
     
     except Exception as e:
         # logging.error(f"Error in latlon2isea4t: {str(e)}")
-        raise HTTPException(status_code=500, detail="Error in latlon2easedggs")
+        raise HTTPException(status_code=500, detail="Error in latlon2ease")
 
 
 @serve.get("/api/ease2geojson")
