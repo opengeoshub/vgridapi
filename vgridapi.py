@@ -487,7 +487,7 @@ async def latlon2gars_api(latlonres: str = Query(...)):
     try:
         lat, lon, res = map(float, latlonres.split(","))
         res = int(res)
-        # Validate resolution range (1-4)
+        # Validate resolution range [1..4]
         if res < 1 or res > 4:
             raise HTTPException(status_code=400, detail="GARS resolution must be in [1..4] (30, 15, 5, 1 minutes).")
     except ValueError:
