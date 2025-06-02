@@ -483,13 +483,13 @@ async def maidenhead2geojson_api(maidenhead: str):
 
 @serve.get("/api/latlon2gars")
 async def latlon2gars_api(latlonres: str = Query(...)):
-    """Convert latitude, longitude, resolution ([1..4] (1, 5, 15, 30 minutes) to GARS ID."""
+    """Convert latitude, longitude, resolution ([1..4] (30, 15, 5, 1 minutes) to GARS ID."""
     try:
         lat, lon, res = map(float, latlonres.split(","))
         res = int(res)
         # Validate resolution range (1-4)
         if res < 1 or res > 4:
-            raise HTTPException(status_code=400, detail="GARS resolution must be in [1..4] (1, 5, 15, 30 minutes).")
+            raise HTTPException(status_code=400, detail="GARS resolution must be in [1..4] (30, 15, 5, 1 minutes).")
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
