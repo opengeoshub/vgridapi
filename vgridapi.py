@@ -1,19 +1,7 @@
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from vgrid.utils import geohash, georef, maidenhead, mgrs, olc, s2, gars
 from vgrid.conversion.dggs2geojson import *
 from vgrid.conversion.latlon2dggs import *
-
-import h3
-from vgrid.utils.rhealpixdggs.dggs import RHEALPixDGGS
-from vgrid.utils.rhealpixdggs.ellipsoids import WGS84_ELLIPSOID
-
-from vgrid.utils.eaggr.eaggr import Eaggr
-from vgrid.utils.eaggr.enums.model import Model
-from vgrid.utils.eaggr.shapes.lat_long_point import LatLongPoint
-from vgrid.utils.eaggr.shapes.dggs_cell import DggsCell
-
-
 import logging
 
 
@@ -42,8 +30,8 @@ async def latlon2h3_api(latlonres: str = Query(...)):
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
     try:
-        result = h3.latlng_to_cell(lat, lon, res)
-        return {"h3": result}
+        h3_id = latlon2h3(lat, lon, res)
+        return {"h3": h3_id}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -53,8 +41,8 @@ async def h32geojson_api(h3: str):
     if not h3:
         raise HTTPException(status_code=400, detail="H3 ID is required")
     try:
-        result = h32geojson(h3)
-        return result
+        h3_geojson = h32geojson(h3)
+        return h3_geojson
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -64,7 +52,6 @@ async def latlon2s2_api(latlonres: str = Query(...)):
     try:
         lat, lon, res = map(float, latlonres.split(","))
         res = int(res)
-
         # Validate resolution range (0-30)
         if res < 0 or res > 30:
             raise HTTPException(status_code=400, detail="S2 resolution must be in [0..30]")
@@ -72,11 +59,8 @@ async def latlon2s2_api(latlonres: str = Query(...)):
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
     try:
-        lat_lng = s2.LatLng.from_degrees(lat, lon)
-        cell_id = s2.CellId.from_lat_lng(lat_lng)
-        cell_id = cell_id.parent(res)
-        result= s2.CellId.to_token(cell_id)
-        return {"s2": result}
+        s2_token = latlon2s2(lat, lon, res)
+        return {"s2": s2_token}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -87,8 +71,8 @@ async def s22geojson_api(s2: str):
         raise HTTPException(status_code=400, detail="S2 Token is required")
 
     try:
-        result = s22geojson(s2)
-        return result
+        s2_geojson = s22geojson(s2)
+        return s2_geojson
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -105,11 +89,8 @@ async def latlon2rhealpix_api(latlonres: str = Query(...)):
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
     try:
-        E = WGS84_ELLIPSOID
-        rdggs = RHEALPixDGGS(ellipsoid=E, north_square=1, south_square=3, N_side=3)
-        point = (lon, lat)
-        rhealpix_cell = rdggs.cell_from_point(res, point, plane=False)
-        return {"rhealpix":str(rhealpix_cell)}
+        realpix_id = latlon2rhealpix(lat, lon, res)
+        return {"rhealpix": realpix_id}
     except Exception as e:
         logging.error(f"Error in latlon2rhealpix: {str(e)}")
         raise HTTPException(status_code=500, detail="Error in latlon2rhealpix")
@@ -121,8 +102,8 @@ async def rhealpix2geojson_api(rhealpix: str):
         raise HTTPException(status_code=400, detail="rHEALPix ID is required")
 
     try:
-        result = rhealpix2geojson(rhealpix)
-        return result
+        rhealpix_geojson = rhealpix2geojson(rhealpix)
+        return rhealpix_geojson
     except Exception as e:
         raise HTTPException(status_code=500, detail="Error in rhealpix2geojson")
 
@@ -140,13 +121,8 @@ async def latlon2isea4t_api(latlonres: str = Query(...)):
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
     try:
-        eaggr_dggs = Eaggr(Model.ISEA4T)
-        max_accuracy = 10**(-10) # maximum cell_id length with 40 characters
-        lat_long_point = LatLongPoint(lat, lon, max_accuracy)
-        eaggr_cell_max_accuracy = eaggr_dggs.convert_point_to_dggs_cell(lat_long_point)
-        cell_id_len = res+2
-        eaggr_cell = DggsCell(eaggr_cell_max_accuracy._cell_id[:cell_id_len])
-        return {"isea4t":eaggr_cell._cell_id}
+        ieas4t_id = latlon2isea4t(lat, lon, res)
+        return {"isea4t":ieas4t_id}
     
     except Exception as e:
         # logging.error(f"Error in latlon2isea4t: {str(e)}")
@@ -159,8 +135,8 @@ async def isea4t2geojson_api(isea4t: str):
         raise HTTPException(status_code=400, detail="OpenEAGGR ISEA4T ID is required")
 
     try:
-        result = isea4t2geojson(isea4t)
-        return result
+        isea4t_geojson = isea4t2geojson(isea4t)
+        return isea4t_geojson
     except Exception as e:
         raise HTTPException(status_code=500, detail="Error in isea4t2geojson")
 
@@ -192,8 +168,8 @@ async def isea3h2geojson_api(isea3h: str):
         raise HTTPException(status_code=400, detail="OpenEAGGR ISEA3H ID is required")
 
     try:
-        result = isea3h2geojson(isea3h)
-        return result
+        isea3h_geojson = isea3h2geojson(isea3h)
+        return isea3h_geojson
     except Exception as e:
         raise HTTPException(status_code=500, detail="Error in isea3h2geojson")
 
@@ -211,8 +187,8 @@ async def latlon2ease_api(latlonres: str = Query(...)):
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
     try:
-        ease = latlon2ease(lat, lon, res)
-        return {"ease":ease}
+        ease_id = latlon2ease(lat, lon, res)
+        return {"ease":ease_id}
     
     except Exception as e:
         # logging.error(f"Error in latlon2isea4t: {str(e)}")
@@ -226,8 +202,8 @@ async def ease2geojson_api(ease: str):
         raise HTTPException(status_code=400, detail="EASE-DGGS ID is required")
 
     try:
-        result = ease2geojson(ease)
-        return result
+        ease_geojson = ease2geojson(ease)
+        return ease_geojson
     except Exception as e:
         raise HTTPException(status_code=500, detail="Error in ease2geojson")
 
@@ -243,8 +219,8 @@ async def latlon2qtm_api(latlonres: str = Query(...)):
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
     try:
-        qtm = latlon2qtm(lat, lon, res)
-        return {"qtm":qtm}
+        qtm_id = latlon2qtm(lat, lon, res)
+        return {"qtm":qtm_id}
     
     except Exception as e:
         # logging.error(f"Error in latlon2isea4t: {str(e)}")
@@ -258,8 +234,8 @@ async def qtm2geojson_api(qtm: str):
         raise HTTPException(status_code=400, detail="QTM ID is required")
 
     try:
-        result = qtm2geojson(qtm)
-        return result
+        qtm_geojson = qtm2geojson(qtm)
+        return qtm_geojson
     except Exception as e:
         raise HTTPException(status_code=500, detail="Error in qtm2geojson")
 
@@ -276,8 +252,8 @@ async def latlon2olc_api(latlonres: str = Query(...)):
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
     try:
-        result = olc.encode(lat, lon, res)
-        return {"olc": result}
+        olc_id = latlon2olc(lat, lon, res)
+        return {"olc": olc_id}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -287,8 +263,8 @@ async def olc2geojson_api(olc: str):
     if not olc:
         raise HTTPException(status_code=400, detail="OLC ID is required")
     try:
-        result = olc2geojson(olc)
-        return result
+        olc_geojson = olc2geojson(olc)
+        return olc_geojson
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -305,8 +281,8 @@ async def latlon2geohash_api(latlonres: str = Query(...)):
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
     try:
-        result = geohash.encode(lat, lon, res)
-        return {"geohash": result}
+        geohash_id = latlon2geohash(lat, lon, res)
+        return {"geohash": geohash_id}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -317,9 +293,9 @@ async def geohash2geojson_api(geohash: str):
         raise HTTPException(status_code=400, detail="Geohash ID is required")
 
     try:
-        result = geohash2geojson(geohash)
+        geohash_geojson = geohash2geojson(geohash)
         # return jsonify({'geohash2geojson': result}) 
-        return result
+        return geohash_geojson
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -337,8 +313,8 @@ async def latlon2georef_api(latlonres: str = Query(...)):
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
     try:
-        result = georef.encode(lat, lon, res)
-        return {"georef": result}
+        georef_id = latlon2georef(lat, lon, res)
+        return {"georef": georef_id}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -350,9 +326,9 @@ async def georef2geojson_api(georef: str):
         raise HTTPException(status_code=400, detail="GEOREF ID is required")
 
     try:
-        result = georef2geojson(georef)
+        georef_geojson = georef2geojson(georef)
         # return jsonify({'georef2geojson': result}) 
-        return result
+        return georef_geojson
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -370,8 +346,8 @@ async def latlon2mgrs_api(latlonres: str = Query(...)):
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
     try:
-        result = mgrs.toMgrs(lat, lon, res)
-        return {"mgrs": result}
+        mgrs_id = latlon2mgrs(lat, lon, res)
+        return {"mgrs": mgrs_id}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -382,9 +358,9 @@ async def mgrs2geojson_api(mgrs: str):
         raise HTTPException(status_code=400, detail="MGRS ID is required")
 
     try:
-        result = mgrs2geojson(mgrs)
+        mgrs_geojson = mgrs2geojson(mgrs)
         # return jsonify({'mgrs2geojson': result}) 
-        return result
+        return mgrs_geojson
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -400,8 +376,8 @@ async def latlon2tilecode_api(latlonres: str = Query(...)):
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
     try:
-        result = latlon2tilecode(lat, lon, res)
-        return {"tilecode": result}
+        tilecode_id = latlon2tilecode(lat, lon, res)
+        return {"tilecode": tilecode_id}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -412,9 +388,9 @@ async def tilecode2geojson_api(tilecode: str):
         raise HTTPException(status_code=400, detail="Tilecode ID is required")
 
     try:
-        result = tilecode2geojson(tilecode)
+        tilecode_geojson = tilecode2geojson(tilecode)
         # return jsonify({'tilecode2geojson': result}) 
-        return result
+        return tilecode_geojson
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -430,8 +406,8 @@ async def latlon2quadkey_api(latlonres: str = Query(...)):
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
     try:
-        result = latlon2quadkey(lat, lon, res)
-        return {"quadkey": result}
+        quadkey_id = latlon2quadkey(lat, lon, res)
+        return {"quadkey": quadkey_id}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -442,9 +418,9 @@ async def quadkey2geojson_api(quadkey: str):
         raise HTTPException(status_code=400, detail="Quadkey ID is required")
 
     try:
-        result = quadkey2geojson(quadkey)
+        quadkey_geojson = quadkey2geojson(quadkey)
         # return jsonify({'quadkey2geojson': result}) 
-        return result
+        return quadkey_geojson
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -463,8 +439,8 @@ async def latlon2maidenhead_api(latlonres: str = Query(...)):
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
     try:
-        result = maidenhead.toMaiden(lat, lon, res)
-        return {"maidenhead": result}
+        maidenhead_id = latlon2maidenhead(lat, lon, res)
+        return {"maidenhead": maidenhead_id}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -475,9 +451,9 @@ async def maidenhead2geojson_api(maidenhead: str):
         raise HTTPException(status_code=400, detail="Maidenhead ID is required")
 
     try:
-        result = maidenhead2geojson(maidenhead)
+        maidenhead_geojson = maidenhead2geojson(maidenhead)
         # return jsonify({'maidenhead2geojson': result}) 
-        return result
+        return maidenhead_geojson
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -494,9 +470,8 @@ async def latlon2gars_api(latlonres: str = Query(...)):
         raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
 
     try:
-        gars_grid = gars.garsgrid.GARSGrid.from_latlon(lat, lon, res)
-        result = gars_grid.gars_id
-        return {"gars": result}
+        gars_id = latlon2gars(lat, lon, res)
+        return {"gars": gars_id}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -508,9 +483,9 @@ async def gars2geojson_api(gars: str):
         raise HTTPException(status_code=400, detail="GARS ID is required")
 
     try:
-        result = gars2geojson(gars)
+        gars_geojson = gars2geojson(gars)
         # return jsonify({'georef2geojson': result}) 
-        return result
+        return gars_geojson
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
