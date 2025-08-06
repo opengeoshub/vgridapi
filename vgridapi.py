@@ -1,7 +1,23 @@
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from vgrid.conversion.dggs2geojson import *
+from vgrid.conversion.dggs2geo.h32geo  import h32geojson
+from vgrid.conversion.dggs2geo.s22geo import s22geojson
+from vgrid.conversion.dggs2geo.a52geo import a52geojson
+from vgrid.conversion.dggs2geo.rhealpix2geo import rhealpix2geojson
+from vgrid.conversion.dggs2geo.isea4t2geo import isea4t2geojson
+from vgrid.conversion.dggs2geo.isea3h2geo import isea3h2geojson
+from vgrid.conversion.dggs2geo.ease2geo import ease2geojson
+from vgrid.conversion.dggs2geo.qtm2geo import qtm2geojson
+from vgrid.conversion.dggs2geo.olc2geo import olc2geojson
+from vgrid.conversion.dggs2geo.geohash2geo import geohash2geojson
+from vgrid.conversion.dggs2geo.georef2geo import georef2geojson
+from vgrid.conversion.dggs2geo.mgrs2geo import mgrs2geojson
+from vgrid.conversion.dggs2geo.tilecode2geo import tilecode2geojson
+from vgrid.conversion.dggs2geo.quadkey2geo import quadkey2geojson
+from vgrid.conversion.dggs2geo.maidenhead2geo import maidenhead2geojson
+from vgrid.conversion.dggs2geo.gars2geo import gars2geojson
 from vgrid.conversion.latlon2dggs import *
+
 import logging
 
 
@@ -15,7 +31,9 @@ serve.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
+################
+# H3
+################
 @serve.get("/api/latlon2h3")
 async def latlon2h3_api(latlonres: str = Query(...)):
     """Convert latitude, longitude, resolution [0..15] to H3 ID."""
@@ -46,6 +64,9 @@ async def h32geojson_api(h3: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+################
+# S2
+################        
 @serve.get("/api/latlon2s2")
 async def latlon2s2_api(latlonres: str = Query(...)):
     """Convert latitude, longitude, resolution [0..30] to S2 Token."""
@@ -76,6 +97,42 @@ async def s22geojson_api(s2: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+################
+# A5
+################
+@serve.get("/api/latlon2a5")
+async def latlon2a5_api(latlonres: str = Query(...)):
+    """Convert latitude, longitude, resolution [0..29] to A5 Hex."""
+    try:
+        lat, lon, res = map(float, latlonres.split(","))
+        res = int(res)
+        # Validate resolution range (0-29)
+        if res < 0 or res > 29:
+            raise HTTPException(status_code=400, detail="A5 resolution must be in [0..29]")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid format. Use: latlonres=latitude,longitude,resolution")
+
+    try:
+        a5_hex = latlon2a5(lat, lon, res)
+        return {"a5": a5_hex}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@serve.get("/api/a52geojson")
+async def a52geojson_api(a5: str):
+    """Convert A5 Hex to GeoJSON."""
+    if not a5:
+        raise HTTPException(status_code=400, detail="A5 Hex is required")
+
+    try:
+        a5_geojson = a52geojson(a5)
+        return a5_geojson
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+################
+# rHEALPIx
+################
 @serve.get("/api/latlon2rhealpix")
 async def latlon2rhealpix_api(latlonres: str = Query(...)):
     """Convert latitude, longitude, resolution [0..15] to rHEALPix ID."""
@@ -107,7 +164,9 @@ async def rhealpix2geojson_api(rhealpix: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail="Error in rhealpix2geojson")
 
-
+################
+# ISEA4T
+################
 @serve.get("/api/latlon2isea4t")
 async def latlon2isea4t_api(latlonres: str = Query(...)):
     """Convert latitude, longitude, resolution [0..39] to OpenEAGGR ISEA4T ID."""
@@ -140,7 +199,9 @@ async def isea4t2geojson_api(isea4t: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail="Error in isea4t2geojson")
 
-
+################
+# ISEA3H
+################
 @serve.get("/api/latlon2isea3h")
 async def latlon2isea3h_api(latlonres: str = Query(...)):
     """Convert latitude, longitude, resolution [0..40] to OpenEAGGR ISEA3H ID."""
@@ -173,7 +234,9 @@ async def isea3h2geojson_api(isea3h: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail="Error in isea3h2geojson")
 
-
+################
+# EASE-DGGS
+################
 @serve.get("/api/latlon2ease")
 async def latlon2ease_api(latlonres: str = Query(...)):
     """Convert latitude, longitude, resolution [0..6] to EASE-DGGS ID."""
@@ -207,6 +270,9 @@ async def ease2geojson_api(ease: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail="Error in ease2geojson")
 
+################
+# QTM
+################
 @serve.get("/api/latlon2qtm")
 async def latlon2qtm_api(latlonres: str = Query(...)):
     """Convert latitude, longitude, resolution [1..24] to QTM ID."""
@@ -226,7 +292,6 @@ async def latlon2qtm_api(latlonres: str = Query(...)):
         # logging.error(f"Error in latlon2isea4t: {str(e)}")
         raise HTTPException(status_code=500, detail="Error in latlon2qtm")
 
-
 @serve.get("/api/qtm2geojson")
 async def qtm2geojson_api(qtm: str):
     """Convert OpenEAGGR ISEA3H ID to GeoJSON."""
@@ -239,6 +304,9 @@ async def qtm2geojson_api(qtm: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail="Error in qtm2geojson")
 
+################
+# OLC
+################
 @serve.get("/api/latlon2olc")
 async def latlon2olc_api(latlonres: str = Query(...)):
     """Convert latitude, longitude, resolution in [2,4,6,8,10,11,12,13,14,15] to OLC (Plus Code)."""
@@ -268,6 +336,9 @@ async def olc2geojson_api(olc: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+################
+# Geohash
+################
 @serve.get("/api/latlon2geohash")
 async def latlon2geohash_api(latlonres: str = Query(...)):
     """Convert latitude, longitude, resolution [1..30] to Geohash ID."""
@@ -299,7 +370,7 @@ async def geohash2geojson_api(geohash: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
+################
 @serve.get("/api/latlon2georef")
 async def latlon2georef_api(latlonres: str = Query(...)):
     """Convert latitude, longitude, resolution [0..10] to GEOREF ID."""
@@ -332,7 +403,9 @@ async def georef2geojson_api(georef: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
+################
+# MGRS
+################
 @serve.get("/api/latlon2mgrs")
 async def latlon2mgrs_api(latlonres: str = Query(...)):
     """Convert latitude, longitude, resolution [0..5] to MGRS ID."""
@@ -364,7 +437,9 @@ async def mgrs2geojson_api(mgrs: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
+################
+# Tilecode
+################
 @serve.get("/api/latlon2tilecode")
 async def latlon2tilecode_api(latlonres: str = Query(...)):
     """Convert latitude, longitude, resolution/ zoom_level [0..25] to Tilecode."""
@@ -394,7 +469,9 @@ async def tilecode2geojson_api(tilecode: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
+################
+# Quadkey
+################
 @serve.get("/api/latlon2quadkey")
 async def latlon2quadkey_api(latlonres: str = Query(...)):
     """Convert latitude, longitude, resolution/ zoom_level [0..25] to quadkey."""
@@ -424,7 +501,9 @@ async def quadkey2geojson_api(quadkey: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
+################
+# Maidenhead
+################
 @serve.get("/api/latlon2maidenhead")
 async def latlon2maidenhead_api(latlonres: str = Query(...)):
     """Convert latitude, longitude, resolution [1..4] to Maidenhead ID."""
@@ -457,6 +536,9 @@ async def maidenhead2geojson_api(maidenhead: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+################
+# GARS
+################
 @serve.get("/api/latlon2gars")
 async def latlon2gars_api(latlonres: str = Query(...)):
     """Convert latitude, longitude, resolution ([1..4] (30, 15, 5, 1 minutes) to GARS ID."""
