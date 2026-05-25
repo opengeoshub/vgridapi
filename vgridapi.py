@@ -312,9 +312,14 @@ def _get_dggrid_instance():
     return _dggrid_instance
 
 
+_DGGRID_CACHE_EXCLUDE = {"requirements.txt", "requirements-test.txt"}
+
+
 def _is_dggrid_cache_artifact(name: str) -> bool:
-    """True for DGGRID run leftovers (not the portable executable)."""
+    """True for DGGRID run leftovers (not the portable executable or project files)."""
     low = name.lower()
+    if low in _DGGRID_CACHE_EXCLUDE:
+        return False
     return low.endswith(".txt") or low.startswith("meta") or low.startswith("temp")
 
 
