@@ -361,7 +361,7 @@ async def dggrid_types_api():
 async def latlon2dggrid_api(
     dggs_type: str = Query(..., description="DGGRID DGGS type (e.g., ISEA7H, ISEA4T, ISEA3H, IGEO7, PLANETRISK, etc.)"),
     latlonres: str = Query(..., description="latitude,longitude,resolution"),
-    output_address_type: str = Query("SEQNUM", description="Output address type (e.g., SEQNUM, Z7, Z3, Q2DI, PROJTRI)"),
+    output_address_type: str = Query("SEQNUM", description="Output address type (SEQNUM, Q2DI, Q2DD, PROJTRI, PLANE, VERTEX2DD, GEO, HIERNDX)"),
 ):
     """Convert latitude, longitude, resolution to a DGGRID cell ID for a given DGGRID type."""
     dggs_type_upper = dggs_type.upper()
@@ -408,7 +408,7 @@ async def dggrid2geojson_api(
     dggs_type: str = Query(..., description="DGGRID DGGS type (e.g., ISEA7H, ISEA4T, ISEA3H, IGEO7, PLANETRISK, etc.)"),
     dggrid: str = Query(..., description="DGGRID cell ID, e.g., 783229476878"),
     res: int = Query(..., description="Resolution of the DGGRID cell ID"),
-    input_address_type: str = Query("SEQNUM", description="Input address type (e.g., SEQNUM, Z7, Z3, Q2DI, PROJTRI)"),
+    input_address_type: str = Query("SEQNUM", description="Input address type (SEQNUM, Q2DI, Q2DD, PROJTRI, PLANE, VERTEX2DD, GEO, HIERNDX)"),
 ):
     """Convert a DGGRID cell ID to GeoJSON for a given DGGRID type and resolution."""
     dggs_type_upper = dggs_type.upper()
@@ -460,7 +460,7 @@ def _register_dggrid_endpoints(dggs_type: str) -> None:
     @serve.get(f"/api/latlon2dggrid_{dggs_type_lower}")
     async def latlon2dggrid_typed_api(
         latlonres: str = Query(...),
-        output_address_type: str = Query("SEQNUM", description="Output address type (e.g., SEQNUM, Z7, Z3, Q2DI, PROJTRI)"),
+        output_address_type: str = Query("SEQNUM", description="Output address type (SEQNUM, Q2DI, Q2DD, PROJTRI, PLANE, VERTEX2DD, GEO, HIERNDX)"),
     ):
         """Convert latitude, longitude, resolution to DGGRID cell ID."""
         try:
@@ -497,7 +497,7 @@ def _register_dggrid_endpoints(dggs_type: str) -> None:
     async def dggrid_typed_to_geojson_api(
         dggrid: str = Query(..., description="DGGRID cell ID"),
         res: int = Query(..., description="Resolution of the DGGRID cell ID"),
-        input_address_type: str = Query("SEQNUM", description="Input address type (e.g., SEQNUM, Z7, Z3, Q2DI, PROJTRI)"),
+        input_address_type: str = Query("SEQNUM", description="Input address type (SEQNUM, Q2DI, Q2DD, PROJTRI, PLANE, VERTEX2DD, GEO, HIERNDX)"),
     ):
         """Convert DGGRID cell ID to GeoJSON."""
         if not dggrid:
