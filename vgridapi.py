@@ -65,7 +65,7 @@ async def h32geojson_api(h3: str):
     if not h3:
         raise HTTPException(status_code=400, detail="H3 ID is required")
     try:
-        h3_geojson = h32geojson(h3)
+        h3_geojson = h32geojson(h3, fix_antimeridian="shift")
         return h3_geojson
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -98,7 +98,7 @@ async def s22geojson_api(s2: str):
         raise HTTPException(status_code=400, detail="S2 Token is required")
 
     try:
-        s2_geojson = s22geojson(s2)
+        s2_geojson = s22geojson(s2, fix_antimeridian="shift")
         return s2_geojson
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -562,7 +562,7 @@ async def isea4t2geojson_api(isea4t: str):
         raise HTTPException(status_code=400, detail="OpenEAGGR ISEA4T ID is required")
 
     try:
-        isea4t_geojson = isea4t2geojson(isea4t)
+        isea4t_geojson = isea4t2geojson(isea4t, fix_antimeridian="shift")
         return isea4t_geojson
     except Exception as e:
         raise HTTPException(status_code=500, detail="Error in isea4t2geojson")
@@ -597,7 +597,7 @@ async def isea3h2geojson_api(isea3h: str):
         raise HTTPException(status_code=400, detail="OpenEAGGR ISEA3H ID is required")
 
     try:
-        isea3h_geojson = isea3h2geojson(isea3h)
+        isea3h_geojson = isea3h2geojson(isea3h, fix_antimeridian="shift")
         return isea3h_geojson
     except Exception as e:
         raise HTTPException(status_code=500, detail="Error in isea3h2geojson")
