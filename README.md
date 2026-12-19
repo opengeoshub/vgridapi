@@ -3,7 +3,7 @@
 ## How to install and serve vgridAPI: 
 - From source:
     ``` bash 
-    > git clone https://github.com/thangqd/vgridapi.git
+    > git clone https://github.com/opengeoshub/vgridapi.git
     > cd vgridapi
     > pip install -r requirements.txt
     > uvicorn vgridapi:serve --port [port_number] (optional, default port is 8000)
